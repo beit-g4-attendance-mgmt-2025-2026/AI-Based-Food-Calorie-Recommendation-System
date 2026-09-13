@@ -12,8 +12,110 @@ datasource db {
   provider = "postgresql"
 }
 
-model User { 
-  id    Int     @id @default(autoincrement())
-  email String  @unique
-  name  String?
+enum Gender {
+  male
+  female
+}
+
+enum ActivityLevel {
+  sedentary
+  lightly_active
+  moderately_active
+  very_active
+}
+
+enum MealType {
+  breakfast
+  lunch
+  dinner
+  snack
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String?
+  email         String?        @unique
+  emailVerified DateTime?      @map("emailVerified")
+  image         String?
+  gender        Gender?
+  age           Int?
+  height        Float?         // in cm
+  weight        Float?         // in lb
+  activityLevel ActivityLevel? @map("activity_level")
+  bmi           Float?
+  dailyGoal     Int?           @map("daily_goal")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  // Auth.js Relation
+  accounts      Account[]
+
+  // Application Relations
+  foodLogs      FoodLog[]
+  waterLogs     WaterLog[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String   @id @default(cuid())
+  userId            String   @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String   @map("provider_account_id")
+  refresh_token     String?  @db.Text
+  access_token      String?  @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?  @db.Text
+  session_state     String?
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model FoodLog {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  mealType  MealType @map("meal_type")
+  totalCal  Int      @map("total_cal")
+  imageUrl  String?  @map("image_url")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  foods Food[]
+
+  @@map("food_logs")
+}
+
+model Food {
+  id        String   @id @default(cuid())
+  foodLogId String   @map("food_log_id")
+  name      String
+  calories  Int
+  protein   Float
+  carbs     Float
+  fats      Float
+  weightG   Float    @map("weight_g")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  foodLog FoodLog @relation(fields: [foodLogId], references: [id], onDelete: Cascade)
+
+  @@map("foods")
+}
+
+model WaterLog {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  amountMl  Int      @map("amount_ml")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("water_logs")
 }
