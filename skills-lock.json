@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "lean-agent": {
+      "commit": "d00dfdd3819de93c6a0eb797f6d5ece81fee418d",
+      "computedHash": "f1eaa0c5f117e1d18ff4f254ab7a13a7d198a47a49def5ceeea1baca4964d8ea",
+      "skillPath": "skills/lean-agent/SKILL.md",
+      "source": "thelapyae/lean-agent",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

@@ -8,12 +8,16 @@ export default function OAuthBtn() {
     <form
       action={async () => {
         'use server';
-        await signIn('google');
+        await signIn('google', { redirectTo: '/onboarding' });
       }}
     >
-      <Button type="submit" className="flex items-center gap-2 cursor-pointer">
+      <Button
+        type="submit"
+        className="w-full cursor-pointer gap-2 sm:w-auto"
+        aria-label="Continue with Google"
+      >
         <Image src={googleLogo} alt="google" width={28} height={28} />
-        <span>Login with Google</span>
+        <span>Continue with Google</span>
       </Button>
     </form>
   );

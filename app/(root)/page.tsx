@@ -1,23 +1,42 @@
 import OAuthBtn from '@/components/OAuthButton';
-import { Button } from '@/components/ui/button';
 import UserProfile from '@/components/UserProfile';
-import { MousePointer2 } from 'lucide-react';
+import { getCurrentUser } from '@/lib/actions/user.action';
+import Link from 'next/link';
 
-export default function Home() {
+export default async function Home() {
+  const user = await getCurrentUser();
+
   return (
-    <>
-      <h1 className="text-2xl font-semibold text-cyan-500">
-        AI Based Food and Calories Recommendation System
-      </h1>
+    <main className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-6">
+      <section className="flex w-full max-w-3xl flex-col gap-8 rounded-2xl border bg-background p-6 shadow-sm sm:p-10">
+        <div className="max-w-2xl space-y-3">
+          <p className="text-sm font-medium uppercase tracking-wide text-cyan-600">
+            Nutrition companion
+          </p>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            AI Based Food and Calories Recommendation System
+          </h1>
+          <p className="text-muted-foreground">
+            Track meals, understand your daily nutrition, and build healthier
+            habits.
+          </p>
+        </div>
 
-      <UserProfile />
+        <UserProfile user={user} />
 
-      <Button>
-        <MousePointer2 />
-        Click me!
-      </Button>
-
-      <OAuthBtn />
-    </>
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
+          {user ? (
+            <Link
+              href="/dashboard"
+              className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/80 sm:w-auto"
+            >
+              Open dashboard
+            </Link>
+          ) : (
+            <OAuthBtn />
+          )}
+        </div>
+      </section>
+    </main>
   );
 }

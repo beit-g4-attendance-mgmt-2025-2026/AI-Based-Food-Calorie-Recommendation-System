@@ -1,1 +1,32 @@
-export { auth as proxy } from '@/auth';
+import { NextResponse } from 'next/server';
+import { auth } from '@/auth';
+
+export const proxy = auth((request) => {
+  if (request.auth?.user?.id) {
+    return NextResponse.next();
+  }
+
+  if (request.nextUrl.pathname.startsWith('/api/')) {
+    return NextResponse.json(
+      { message: 'Authentication required', success: false, status: 401 },
+      { status: 401 },
+    );
+  }
+
+  const signInUrl = new URL('/', request.url);
+  signInUrl.searchParams.set('callbackUrl', request.nextUrl.href);
+
+  return NextResponse.redirect(signInUrl);
+});
+
+export const config = {
+  matcher: [
+    '/dashboard/:path*',
+    '/onboarding/:path*',
+    '/api/users/:path*',
+    '/api/food-logs/:path*',
+    '/api/foods/:path*',
+    '/api/water-logs/:path*',
+    '/api/recommendations/:path*',
+  ],
+};
