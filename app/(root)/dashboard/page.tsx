@@ -1,5 +1,6 @@
 import SignOutButton from '@/components/SignOutButton';
-import { GetUserAction } from '@/lib/actions/user.action';
+import GetUserAction from '@/lib/actions/user.action';
+
 import { isProfileComplete } from '@/lib/profile';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';

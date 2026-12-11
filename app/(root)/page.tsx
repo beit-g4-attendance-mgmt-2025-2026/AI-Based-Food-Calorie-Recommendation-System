@@ -1,10 +1,16 @@
 import OAuthBtn from '@/components/OAuthButton';
 import UserProfile from '@/components/UserProfile';
-import { GetUserAction } from '@/lib/actions/user.action';
+import GetUserAction from '@/lib/actions/user.action';
+import { isProfileComplete } from '@/lib/profile';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 
 export default async function Home() {
   const { data } = await GetUserAction();
+
+  if (data?.user && !isProfileComplete(data.user)) {
+    redirect('/onboarding');
+  }
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-6">
