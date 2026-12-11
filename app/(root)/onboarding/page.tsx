@@ -1,16 +1,16 @@
 import SignOutButton from '@/components/SignOutButton';
-import { getCurrentUser } from '@/lib/actions/user.action';
+import { GetUserAction } from '@/lib/actions/user.action';
 import { isProfileComplete } from '@/lib/profile';
 import { redirect } from 'next/navigation';
 
 export default async function OnboardingPage() {
-  const user = await getCurrentUser();
+  const { data } = await GetUserAction();
 
-  if (!user) {
+  if (!data?.user) {
     redirect('/');
   }
 
-  if (isProfileComplete(user)) {
+  if (isProfileComplete(data.user)) {
     redirect('/dashboard');
   }
 
@@ -31,11 +31,11 @@ export default async function OnboardingPage() {
         </div>
 
         <div className="grid gap-3 rounded-xl bg-muted p-4 text-sm sm:grid-cols-2">
-          <p>Gender: {user?.gender ?? 'Not set'}</p>
-          <p>Age: {user?.age ?? 'Not set'}</p>
-          <p>Height: {user?.height ?? 'Not set'}</p>
-          <p>Weight: {user?.weight ?? 'Not set'}</p>
-          <p>Activity level: {user?.activityLevel ?? 'Not set'}</p>
+          <p>Gender: {data.user?.gender ?? 'Not set'}</p>
+          <p>Age: {data.user?.age ?? 'Not set'}</p>
+          <p>Height: {data.user?.height ?? 'Not set'}</p>
+          <p>Weight: {data.user?.weight ?? 'Not set'}</p>
+          <p>Activity level: {data.user?.activityLevel ?? 'Not set'}</p>
         </div>
 
         <SignOutButton />

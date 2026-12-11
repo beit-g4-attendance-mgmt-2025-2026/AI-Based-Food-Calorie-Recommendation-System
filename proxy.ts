@@ -2,8 +2,6 @@ import { auth } from '@/auth';
 import { NextResponse } from 'next/server';
 
 export const proxy = auth((request) => {
-  console.log('Proxy triggered:', request.nextUrl.pathname);
-  console.log('User ID:', request.auth?.user?.id);
   if (request.auth?.user?.id) {
     return NextResponse.next();
   }

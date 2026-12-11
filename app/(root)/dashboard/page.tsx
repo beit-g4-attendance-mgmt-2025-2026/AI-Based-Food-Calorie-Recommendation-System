@@ -1,17 +1,17 @@
 import SignOutButton from '@/components/SignOutButton';
-import { getCurrentUser } from '@/lib/actions/user.action';
+import { GetUserAction } from '@/lib/actions/user.action';
 import { isProfileComplete } from '@/lib/profile';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 export default async function DashboardPage() {
-  const user = await getCurrentUser();
+  const { data } = await GetUserAction();
 
-  if (!user || !isProfileComplete(user)) {
+  if (!data?.user || !isProfileComplete(data?.user)) {
     redirect('/onboarding');
   }
 
-  const activityLevel = user.activityLevel ?? 'unknown';
+  const activityLevel = data?.user.activityLevel ?? 'unknown';
 
   return (
     <main className="min-h-screen px-4 py-8 sm:px-6 lg:px-8">
@@ -22,7 +22,7 @@ export default async function DashboardPage() {
               Dashboard
             </p>
             <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-              Welcome back{user.name ? `, ${user.name}` : ''}
+              Welcome back{data?.user.name ? `, ${data?.user.name}` : ''}
             </h1>
           </div>
           <Link
@@ -38,7 +38,7 @@ export default async function DashboardPage() {
           <article className="rounded-xl border bg-card p-5 shadow-sm">
             <p className="text-sm text-muted-foreground">Daily calorie goal</p>
             <p className="mt-2 text-3xl font-semibold">
-              {user.dailyGoal ?? '—'}
+              {data?.user.dailyGoal ?? '—'}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">Calories</p>
           </article>

@@ -1,10 +1,10 @@
 import OAuthBtn from '@/components/OAuthButton';
 import UserProfile from '@/components/UserProfile';
-import { getCurrentUser } from '@/lib/actions/user.action';
+import { GetUserAction } from '@/lib/actions/user.action';
 import Link from 'next/link';
 
 export default async function Home() {
-  const user = await getCurrentUser();
+  const { data } = await GetUserAction();
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-6">
@@ -22,10 +22,10 @@ export default async function Home() {
           </p>
         </div>
 
-        <UserProfile user={user} />
+        <UserProfile user={data?.user} />
 
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
-          {user ? (
+          {data?.user ? (
             <Link
               href="/dashboard"
               className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/80 sm:w-auto"

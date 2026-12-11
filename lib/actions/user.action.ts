@@ -2,6 +2,7 @@
 
 import { auth } from '@/auth';
 import prisma from '@/lib/prisma';
+import { handleActionErrorResponse } from '@/lib/response';
 
 export type CurrentUser = {
   id: string;
@@ -17,27 +18,49 @@ export type CurrentUser = {
   dailyGoal: number | null;
 };
 
-export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const session = await auth();
+export async function GetUserAction(): Promise<{
+  success: boolean;
+  data?: {
+    user: CurrentUser;
+  } | null;
+  message?: string;
+  details?: object | null;
+}> {
+  try {
+    const session = await auth();
 
-  if (!session?.user?.id) {
-    return null;
+    if (!session?.user?.id) {
+      return handleActionErrorResponse('User is not authenticated');
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        image: true,
+        gender: true,
+        age: true,
+        height: true,
+        weight: true,
+        activityLevel: true,
+        bmi: true,
+        dailyGoal: true,
+      },
+    });
+
+    if (!user) {
+      return handleActionErrorResponse('User not found');
+    }
+
+    return {
+      success: true,
+      data: {
+        user: JSON.parse(JSON.stringify(user)),
+      },
+    };
+  } catch (err) {
+    return handleActionErrorResponse(err);
   }
-
-  return prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      image: true,
-      gender: true,
-      age: true,
-      height: true,
-      weight: true,
-      activityLevel: true,
-      bmi: true,
-      dailyGoal: true,
-    },
-  });
 }
