@@ -1,5 +1,3 @@
----
-
 # Feature Completion Checklist
 
 When a feature is completed, perform the following checks before committing.

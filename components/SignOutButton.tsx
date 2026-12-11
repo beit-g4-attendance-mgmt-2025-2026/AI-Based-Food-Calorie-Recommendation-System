@@ -9,7 +9,7 @@ export default function SignOutButton() {
         await signOut({ redirectTo: '/' });
       }}
     >
-      <Button type="submit" variant="outline" className="w-full sm:w-auto">
+      <Button type="submit" variant="destructive" className="w-full sm:w-auto">
         Sign out
       </Button>
     </form>
