@@ -7,7 +7,7 @@ export default async function OnboardingPage() {
   const { data } = await GetUserAction();
 
   if (!data?.user) {
-    redirect('/');
+    redirect('/login');
   }
 
   if (isProfileComplete(data.user)) {

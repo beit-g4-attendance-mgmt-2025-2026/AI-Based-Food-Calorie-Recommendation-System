@@ -21,7 +21,7 @@ const Navbar = async () => {
 
       <div className="flex justify-between items-center gap-2 md:gap-5">
         {!user && (
-          <Link href={'#'} className="text-sm font-semibold text-blue-500">
+          <Link href="/login" className="text-sm font-semibold text-blue-500">
             Login
           </Link>
         )}

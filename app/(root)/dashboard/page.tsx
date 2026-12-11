@@ -8,14 +8,18 @@ import { redirect } from 'next/navigation';
 export default async function DashboardPage() {
   const { data } = await GetUserAction();
 
-  if (!data?.user || !isProfileComplete(data?.user)) {
+  if (!data?.user) {
+    redirect('/login');
+  }
+
+  if (!isProfileComplete(data.user)) {
     redirect('/onboarding');
   }
 
   const activityLevel = data?.user.activityLevel ?? 'unknown';
 
   return (
-    <main className="min-h-screen px-4 py-8 sm:px-6 lg:px-8">
+    <main className="min-h-screen max-w-full mx-auto px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>

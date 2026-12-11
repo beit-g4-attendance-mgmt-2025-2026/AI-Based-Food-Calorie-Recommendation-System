@@ -64,11 +64,7 @@ export const proxy = auth(async (request) => {
     );
   }
 
-  if (request.nextUrl.pathname === '/') {
-    return NextResponse.next();
-  }
-
-  const signInUrl = new URL('/', request.url);
+  const signInUrl = new URL('/login', request.url);
   signInUrl.searchParams.set('callbackUrl', request.nextUrl.href);
 
   return NextResponse.redirect(signInUrl);
