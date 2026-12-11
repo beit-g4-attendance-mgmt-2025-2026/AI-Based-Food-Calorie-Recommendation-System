@@ -2,6 +2,8 @@ import { auth } from '@/auth';
 import Link from 'next/link';
 
 import SignOutButton from '@/components/SignOutButton';
+import { Button } from '@/components/ui/button';
+import { UserIcon } from './icons/UserIcon';
 import { SidebarTrigger } from './ui/sidebar';
 
 const Navbar = async () => {
@@ -9,11 +11,11 @@ const Navbar = async () => {
   const user = session?.user;
 
   return (
-    <nav className="flex justify-between items-center mx-3 md:mx-0 md:px-5  py-4">
+    <nav className="flex justify-between items-center mx-3 md:mx-0 md:px-5  py-4 shadow-lg bg-[#EAF3E9]">
       <div className="font-bold flex items-center justify-center cursor-pointer">
         <div className="flex  justify-between items-center gap-2 md:gap-5">
-          <SidebarTrigger className="cursor-pointer" />
-          <div>VitalityTrack</div>
+          <SidebarTrigger className="cursor-pointer hover:bg-[#EAF3E9]" />
+          <div className="text-[#56da2b]">VitalityTrack</div>
         </div>
       </div>
 
@@ -24,7 +26,20 @@ const Navbar = async () => {
           </Link>
         )}
 
-        {user && <SignOutButton />}
+        {user && (
+          <>
+            <Link href={'#'}>
+              <Button
+                variant={'outline'}
+                className="cursor-pointer bg-[#a1ee87] text-white font-semibold hover:bg-[#a1ee87] hover:text-[#19351D]"
+              >
+                Log Food
+              </Button>
+            </Link>
+            <SignOutButton />
+            <UserIcon />
+          </>
+        )}
       </div>
     </nav>
   );
