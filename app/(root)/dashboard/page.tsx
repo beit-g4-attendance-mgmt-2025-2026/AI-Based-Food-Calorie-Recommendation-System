@@ -2,6 +2,7 @@ import SignOutButton from '@/components/SignOutButton';
 import GetUserAction from '@/lib/actions/user.action';
 
 import { isProfileComplete } from '@/lib/profile';
+import ROUTES from '@/routes';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
@@ -9,7 +10,7 @@ export default async function DashboardPage() {
   const { data } = await GetUserAction();
 
   if (!data?.user) {
-    redirect('/login');
+    redirect(ROUTES.LOGIN);
   }
 
   if (!isProfileComplete(data.user)) {

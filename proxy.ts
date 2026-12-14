@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import prisma from '@/lib/prisma';
 import { isProfileComplete } from '@/lib/profile';
+import ROUTES from '@/routes';
 import { NextResponse } from 'next/server';
 
 export const proxy = auth(async (request) => {
@@ -64,7 +65,7 @@ export const proxy = auth(async (request) => {
     );
   }
 
-  const signInUrl = new URL('/login', request.url);
+  const signInUrl = new URL(ROUTES.LOGIN, request.url);
   signInUrl.searchParams.set('callbackUrl', request.nextUrl.href);
 
   return NextResponse.redirect(signInUrl);

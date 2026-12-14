@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import SignOutButton from '@/components/SignOutButton';
 import { Button } from '@/components/ui/button';
+import ROUTES from '@/routes';
 import { UserIcon } from './icons/UserIcon';
 import { SidebarTrigger } from './ui/sidebar';
 
@@ -21,7 +22,10 @@ const Navbar = async () => {
 
       <div className="flex justify-between items-center gap-2 md:gap-5">
         {!user && (
-          <Link href="/login" className="text-sm font-semibold text-blue-500">
+          <Link
+            href={ROUTES.LOGIN}
+            className="text-sm font-semibold text-blue-500"
+          >
             Login
           </Link>
         )}
