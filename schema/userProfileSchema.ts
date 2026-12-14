@@ -1,4 +1,4 @@
-import { Gender } from '@/app/generated/prisma/enums';
+import { ActivityLevel, Gender } from '@/app/generated/prisma/enums';
 import { z } from 'zod';
 
 export const userProfileSchema = z.object({
@@ -45,6 +45,17 @@ export const userProfileSchema = z.object({
         .positive({ message: 'Weight must be greater than 0' })
         .max(1000, { message: 'Weight must be less than 1000 lb' })
     ),
+  activity_level: z.enum(
+    [
+      ActivityLevel.lightly_active,
+      ActivityLevel.moderately_active,
+      ActivityLevel.sedentary,
+      ActivityLevel.very_active,
+    ],
+    {
+      message: 'Please select your activity level',
+    }
+  ),
 });
 
 export type UserProfileFormValues = z.input<typeof userProfileSchema>;
