@@ -1,5 +1,5 @@
 import { ActivityLevel, Gender } from '@/app/generated/prisma/enums';
-import { UserIcon } from '@/components/icons/UserIcon';
+import { Armchair, Dumbbell, Footprints, PersonStanding } from 'lucide-react';
 
 const GENDERS = [
   { label: Gender.male, value: Gender.male },
@@ -7,18 +7,22 @@ const GENDERS = [
 ];
 
 const ACTIVITY_LEVELS = [
-  { label: 'Sedentary', value: ActivityLevel.lightly_active, icon: UserIcon },
+  {
+    label: 'Sedentary',
+    value: ActivityLevel.lightly_active,
+    icon: Armchair,
+  },
   {
     label: 'Lightly Active',
     value: ActivityLevel.moderately_active,
-    icon: UserIcon,
+    icon: PersonStanding,
   },
   {
     label: 'Moderately Active',
     value: ActivityLevel.sedentary,
-    icon: UserIcon,
+    icon: Footprints,
   },
-  { label: 'Very Active', value: ActivityLevel.very_active, icon: UserIcon },
+  { label: 'Very Active', value: ActivityLevel.very_active, icon: Dumbbell },
 ];
 
 export { ACTIVITY_LEVELS, GENDERS };

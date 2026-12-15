@@ -196,7 +196,7 @@ export function InputForm() {
           <Button
             type="submit"
             variant={'outline'}
-            className="cursor-pointer bg-[#a1ee87] text-white font-semibold hover:bg-[#a1ee87] hover:text-white"
+            className="cursor-pointer bg-[#56da2b] text-white font-semibold hover:bg-[#a1ee87] hover:text-white"
           >
             Save Profile Settings
           </Button>

@@ -1,6 +1,10 @@
+import { CountChart } from '@/components/CountChart';
 import { InputForm } from '@/components/Form';
 import { MatricIcon } from '@/components/icons/MatricIcon';
 import { UserIcon } from '@/components/icons/UserIcon';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { GoalIcon, RefreshCw } from 'lucide-react';
 
 const page = () => {
   return (
@@ -32,10 +36,30 @@ const page = () => {
           {/* right content */}
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-4 rounded-lg border bg-card p-4">
-              1
+              <CountChart />
             </div>
-            <div className="flex items-center gap-4 rounded-lg border bg-card p-4">
-              2
+            <div className="flex flex-col items-center gap-4 rounded-lg border bg-card p-4">
+              <div className="flex justify-between items-center w-full">
+                <h3 className="font-semibold text-sm text-muted-foreground">
+                  DAILY GOAL
+                </h3>
+                <div>
+                  <GoalIcon className="text-[#56da2b]" />
+                </div>
+              </div>
+              <div className="flex flex-col gap-2 w-full">
+                <h1 className="text-2xl font-medium">
+                  2,450 <span className="text-muted-foreground">kcal</span>
+                </h1>
+                <Progress currentValue={1800} targetValue={2450} />
+              </div>
+              <Button
+                variant={'outline'}
+
+                className="cursor-pointer bg-[#56da2b] w-full text-white font-semibold hover:bg-[#a1ee87] hover:text-white"
+              >
+                <RefreshCw /> Recalculate Goal
+              </Button>
             </div>
           </div>
         </div>

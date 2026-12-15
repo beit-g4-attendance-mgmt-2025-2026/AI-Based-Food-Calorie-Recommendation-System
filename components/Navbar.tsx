@@ -35,7 +35,7 @@ const Navbar = async () => {
             <Link href={'#'}>
               <Button
                 variant={'outline'}
-                className="cursor-pointer bg-[#a1ee87] text-white font-semibold hover:bg-[#a1ee87] hover:text-[#19351D]"
+                className="cursor-pointer bg-[#56da2b] text-white font-semibold hover:bg-[#a1ee87] hover:text-white"
               >
                 Log Food
               </Button>
