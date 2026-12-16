@@ -32,7 +32,7 @@ const Navbar = async () => {
 
         {user && (
           <>
-            <Link href={'#'}>
+            <Link href={ROUTES.LOG_FOOD}>
               <Button
                 variant={'outline'}
                 className="cursor-pointer bg-[#56da2b] text-white font-semibold hover:bg-[#a1ee87] hover:text-white"

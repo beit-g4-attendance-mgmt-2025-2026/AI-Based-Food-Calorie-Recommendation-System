@@ -37,7 +37,7 @@ const NavLinks = [
   },
   {
     title: 'Profile',
-    url: ROUTES.PROFILE('1'),
+    url: ROUTES.PROFILE(),
     icon: UserIcon,
   },
 ];
