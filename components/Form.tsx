@@ -17,7 +17,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ACTIVITY_LEVELS, GENDERS } from '@/constants/index.constants';
+import {
+  ACTIVITY_LEVELS,
+  GENDERS,
+  WEIGHT_GOAL,
+} from '@/constants/index.constants';
 import {
   UserProfileData,
   UserProfileFormValues,
@@ -34,6 +38,7 @@ export function InputForm() {
       height: '',
       weight: '',
       gender: 'male',
+      activity_level: 'lightly_active',
     },
   });
 
@@ -188,7 +193,47 @@ export function InputForm() {
             )}
           />
         </div>
-        {/* </div> */}
+        {/* weight goal  */}
+        <div className="flex gap-2 ">
+          <Controller
+            name="weight_goal"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel>Goal</FieldLabel>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full">
+                  {WEIGHT_GOAL.map((weight_goal) => {
+                    const Icon = weight_goal.icon;
+                    const isSelected = field.value === weight_goal.value;
+
+                    return (
+                      <button
+                        key={weight_goal.value}
+                        type="button"
+                        onClick={() => field.onChange(weight_goal.value)}
+                        aria-pressed={isSelected}
+                        className={`flex flex-col w-full min-w-0 items-center justify-between gap-2 rounded-2xl border p-1  cursor-pointer transition-colors text-xs ${
+                          isSelected
+                            ? 'border-[#56da2b] bg-[#EAF3E9] text-[#56da2b]'
+                            : 'border-input hover:bg-accent'
+                        }`}
+                      >
+                        <Icon size={20} />
+                        <span>{weight_goal.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+        </div>
+
         <Field orientation="horizontal">
           <Button type="button" variant="outline" className="cursor-pointer">
             Cancel
