@@ -350,7 +350,7 @@ const LogFoodForm = () => {
                     className="flex items-center justify-between gap-3 rounded-2xl bg-[#a1ee87] px-4 py-2"
                   >
                     <div className="min-w-0">
-                      <h3 className="break-words">{ingredient.name}</h3>
+                      <h3 className="wrap-break-word">{ingredient.name}</h3>
                       <span className="text-sm text-muted-foreground">
                         {ingredient.portion}
                         {ingredient.nutrition

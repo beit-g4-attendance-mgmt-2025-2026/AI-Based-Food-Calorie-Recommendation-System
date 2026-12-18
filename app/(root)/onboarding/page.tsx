@@ -1,3 +1,4 @@
+import { InputForm } from '@/components/Form';
 import SignOutButton from '@/components/SignOutButton';
 import GetUserAction from '@/lib/actions/user.action';
 import { isProfileComplete } from '@/lib/profile';
@@ -31,13 +32,14 @@ export default async function OnboardingPage() {
           </p>
         </div>
 
-        <div className="grid gap-3 rounded-xl bg-muted p-4 text-sm sm:grid-cols-2">
+        {/* <div className="grid gap-3 rounded-xl bg-muted p-4 text-sm sm:grid-cols-2">
           <p>Gender: {data.user?.gender ?? 'Not set'}</p>
           <p>Age: {data.user?.age ?? 'Not set'}</p>
           <p>Height: {data.user?.height ?? 'Not set'}</p>
           <p>Weight: {data.user?.weight ?? 'Not set'}</p>
           <p>Activity level: {data.user?.activityLevel ?? 'Not set'}</p>
-        </div>
+        </div> */}
+        <InputForm />
 
         <SignOutButton />
       </section>
