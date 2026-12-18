@@ -48,6 +48,7 @@ model User {
   height        Float?         // in cm
   weight        Float?         // in lb
   activityLevel ActivityLevel? @map("activity_level")
+  weightGoal    WeightGoal?    @map("weight_goal")
   bmi           Float?
   dailyGoal     Int?           @map("daily_goal")
   createdAt     DateTime       @default(now()) @map("created_at")
