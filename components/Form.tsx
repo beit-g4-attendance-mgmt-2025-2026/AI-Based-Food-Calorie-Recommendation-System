@@ -22,15 +22,22 @@ import {
   GENDERS,
   WEIGHT_GOAL,
 } from '@/constants/index.constants';
+import SaveUserProfile from '@/lib/actions/SaveUserProfile.action';
 import {
   UserProfileData,
   UserProfileFormValues,
   userProfileSchema,
 } from '@/schema/userProfileSchema';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 
 export function InputForm() {
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
   const form = useForm<UserProfileFormValues, unknown, UserProfileData>({
     resolver: zodResolver(userProfileSchema),
     defaultValues: {
@@ -39,11 +46,42 @@ export function InputForm() {
       weight: '',
       gender: 'male',
       activity_level: 'lightly_active',
+      weight_goal: 'maintain',
     },
   });
 
   function onSubmit(data: UserProfileData) {
-    console.log(data);
+    setServerError(null);
+
+    startTransition(async () => {
+      const result = await SaveUserProfile({
+        age: String(data.age),
+        height: String(data.height),
+        weight: String(data.weight),
+        gender: data.gender,
+        activity_level: data.activity_level,
+        weight_goal: data.weight_goal,
+      });
+
+      if (result.success) {
+        toast.success('Profile updated successfully');
+        router.push('/dashboard');
+        return;
+      }
+
+      const details = result.details as Record<string, string[]> | null;
+
+      Object.entries(details ?? {}).forEach(([field, messages]) => {
+        if (messages?.[0]) {
+          form.setError(field as keyof UserProfileFormValues, {
+            type: 'server',
+            message: messages[0],
+          });
+        }
+      });
+
+      setServerError(result.message ?? 'Unable to save your profile');
+    });
   }
 
   return (
@@ -75,7 +113,7 @@ export function InputForm() {
             control={form.control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="form-height">Height</FieldLabel>
+                <FieldLabel htmlFor="form-height">Height(cm)</FieldLabel>
                 <Input
                   {...field}
                   id="form-height"
@@ -95,7 +133,7 @@ export function InputForm() {
             control={form.control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="form-weight">Weight</FieldLabel>
+                <FieldLabel htmlFor="form-weight">Weight(lb)</FieldLabel>
                 <Input
                   {...field}
                   id="form-weight"
@@ -235,15 +273,21 @@ export function InputForm() {
         </div>
 
         <Field orientation="horizontal">
+          {serverError ? (
+            <p role="alert" className="text-sm text-destructive">
+              {serverError}
+            </p>
+          ) : null}
           <Button type="button" variant="outline" className="cursor-pointer">
             Cancel
           </Button>
           <Button
             type="submit"
             variant={'outline'}
+            disabled={isPending}
             className="cursor-pointer bg-[#56da2b] text-white font-semibold hover:bg-[#a1ee87] hover:text-white"
           >
-            Save Profile Settings
+            {isPending ? 'Saving...' : 'Save Profile Settings'}
           </Button>
         </Field>
       </FieldGroup>

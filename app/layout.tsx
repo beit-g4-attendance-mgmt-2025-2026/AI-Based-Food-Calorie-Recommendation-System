@@ -1,5 +1,6 @@
 import { AppSidebar } from '@/components/Sidebar';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
+import { Toaster } from '@/components/ui/sonner';
 import type { Metadata } from 'next';
 import './globals.css';
 
@@ -18,7 +19,10 @@ export default function RootLayout({
       <body>
         <SidebarProvider>
           <AppSidebar />
-          <SidebarInset>{children}</SidebarInset>
+          <SidebarInset>
+            {children}
+            <Toaster />
+          </SidebarInset>
         </SidebarProvider>
       </body>
     </html>

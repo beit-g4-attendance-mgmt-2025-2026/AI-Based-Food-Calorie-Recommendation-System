@@ -15,6 +15,7 @@ export type CurrentUser = {
   height: number | null;
   weight: number | null;
   activityLevel: string | null;
+  weightGoal: string | null;
   bmi: number | null;
   dailyGoal: number | null;
 };
@@ -47,6 +48,7 @@ const GetUserAction = cache(
           height: true,
           weight: true,
           activityLevel: true,
+          weightGoal: true,
           bmi: true,
           dailyGoal: true,
         },

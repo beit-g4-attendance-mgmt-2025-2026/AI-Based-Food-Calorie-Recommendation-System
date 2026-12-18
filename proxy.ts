@@ -21,6 +21,7 @@ export const proxy = auth(async (request) => {
           height: true,
           weight: true,
           activityLevel: true,
+          weightGoal: true,
         },
       });
 

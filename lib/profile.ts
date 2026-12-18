@@ -4,6 +4,7 @@ type ProfileFields = {
   height: number | null;
   weight: number | null;
   activityLevel: string | null;
+  weightGoal: string | null;
 };
 
 export function isProfileComplete(user: ProfileFields) {
@@ -12,6 +13,7 @@ export function isProfileComplete(user: ProfileFields) {
       user.age !== null &&
       user.height !== null &&
       user.weight !== null &&
-      user.activityLevel,
+      user.activityLevel &&
+      user.weightGoal,
   );
 }
