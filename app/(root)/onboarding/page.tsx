@@ -1,4 +1,4 @@
-import { InputForm } from '@/components/Form';
+import { ProfileForm } from '@/components/ProfileForm';
 import SignOutButton from '@/components/SignOutButton';
 import GetUserAction from '@/lib/actions/user.action';
 import { isProfileComplete } from '@/lib/profile';
@@ -39,7 +39,7 @@ export default async function OnboardingPage() {
           <p>Weight: {data.user?.weight ?? 'Not set'}</p>
           <p>Activity level: {data.user?.activityLevel ?? 'Not set'}</p>
         </div> */}
-        <InputForm />
+        <ProfileForm />
 
         <SignOutButton />
       </section>

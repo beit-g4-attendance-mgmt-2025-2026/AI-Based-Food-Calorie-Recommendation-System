@@ -1,5 +1,10 @@
 'use server';
 
+import {
+  ActivityLevel,
+  Gender,
+  WeightGoal,
+} from '@/app/generated/prisma/enums';
 import { auth } from '@/auth';
 import prisma from '@/lib/prisma';
 import { handleActionErrorResponse } from '@/lib/response';
@@ -10,12 +15,12 @@ export type CurrentUser = {
   name: string | null;
   email: string | null;
   image: string | null;
-  gender: string | null;
+  gender: Gender | null;
   age: number | null;
   height: number | null;
   weight: number | null;
-  activityLevel: string | null;
-  weightGoal: string | null;
+  activityLevel: ActivityLevel | null;
+  weightGoal: WeightGoal | null;
   bmi: number | null;
   dailyGoal: number | null;
 };

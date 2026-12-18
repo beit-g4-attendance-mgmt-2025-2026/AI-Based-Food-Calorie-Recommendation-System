@@ -1,21 +1,36 @@
 import { CountChart } from '@/components/CountChart';
-import { InputForm } from '@/components/Form';
+import { ProfileForm } from '@/components/ProfileForm';
 import { MatricIcon } from '@/components/icons/MatricIcon';
-import { UserIcon } from '@/components/icons/UserIcon';
-import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { GoalIcon, RefreshCw } from 'lucide-react';
+import GetUserAction from '@/lib/actions/user.action';
+import ROUTES from '@/routes';
+import { GoalIcon } from 'lucide-react';
+import Image from 'next/image';
+import { redirect } from 'next/navigation';
 
-const page = () => {
+const page = async () => {
+  const { data } = await GetUserAction();
+
+  if (!data?.user) {
+    redirect(ROUTES.LOGIN);
+  }
   return (
     <div className="min-h-screen max-w-full mx-auto px-4 py-8 sm:px-6 lg:px-8">
       <div>
         <div className="flex items-center gap-4 ">
-          <UserIcon />
+          <div className="relative size-20 overflow-hidden rounded-full border-2 border-border bg-muted">
+            <Image
+              src={data?.user?.image || '/default-avatar.png'}
+              alt="Profile picture"
+              fill
+              sizes="96px"
+              className="object-cover"
+            />
+          </div>
           <div>
-            <h1 className="text-2xl font-black">John Doe</h1>
+            <h1 className="text-2xl font-black">{data.user.name}</h1>
             <span className="text-muted-foreground text-sm">
-              johndoe@gmail.com
+              {data.user.email}
             </span>
           </div>
         </div>
@@ -27,16 +42,13 @@ const page = () => {
               <MatricIcon />
               <h4>Health Metrics</h4>
             </div>
-            {/* <div className=""> */}
-            {/* <div>Age</div>
-              <div>Gender</div> */}
-            <InputForm />
-            {/* </div> */}
+
+            <ProfileForm user={data.user} />
           </div>
           {/* right content */}
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-4 rounded-lg border bg-card p-4">
-              <CountChart />
+              <CountChart bmi={data.user.bmi} />
             </div>
             <div className="flex flex-col items-center gap-4 rounded-lg border bg-card p-4">
               <div className="flex justify-between items-center w-full">
@@ -49,17 +61,18 @@ const page = () => {
               </div>
               <div className="flex flex-col gap-2 w-full">
                 <h1 className="text-2xl font-medium">
-                  2,450 <span className="text-muted-foreground">kcal</span>
+                  {data.user.dailyGoal}
+                  <span className="text-muted-foreground">kcal</span>
                 </h1>
                 <Progress currentValue={1800} targetValue={2450} />
               </div>
-              <Button
+              {/* <Button
                 variant={'outline'}
 
                 className="cursor-pointer bg-[#56da2b] w-full text-white font-semibold hover:bg-[#a1ee87] hover:text-white"
               >
                 <RefreshCw /> Recalculate Goal
-              </Button>
+              </Button> */}
             </div>
           </div>
         </div>

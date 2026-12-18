@@ -23,6 +23,7 @@ import {
   WEIGHT_GOAL,
 } from '@/constants/index.constants';
 import SaveUserProfile from '@/lib/actions/SaveUserProfile.action';
+import { CurrentUser } from '@/lib/actions/user.action';
 import {
   UserProfileData,
   UserProfileFormValues,
@@ -34,19 +35,19 @@ import { useState, useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
-export function InputForm() {
+export function ProfileForm({ user }: { user?: CurrentUser }) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const form = useForm<UserProfileFormValues, unknown, UserProfileData>({
     resolver: zodResolver(userProfileSchema),
     defaultValues: {
-      age: '',
-      height: '',
-      weight: '',
-      gender: 'male',
-      activity_level: 'lightly_active',
-      weight_goal: 'maintain',
+      age: user?.age?.toString() ?? '',
+      height: user?.height?.toString() ?? '',
+      weight: user?.weight?.toString() ?? '',
+      gender: user?.gender ?? 'male',
+      activity_level: user?.activityLevel ?? 'lightly_active',
+      weight_goal: user?.weightGoal ?? 'maintain',
     },
   });
 
@@ -63,10 +64,18 @@ export function InputForm() {
         weight_goal: data.weight_goal,
       });
 
-      if (result.success) {
-        toast.success('Profile updated successfully');
-        router.push('/dashboard');
-        return;
+      if (!user) {
+        if (result.success) {
+          toast.success('Profile updated successfully');
+          router.push('/dashboard');
+          return;
+        }
+      } else {
+        if (result.success) {
+          toast.success('Profile updated successfully');
+          router.push('/profile');
+          return;
+        }
       }
 
       const details = result.details as Record<string, string[]> | null;
@@ -82,6 +91,18 @@ export function InputForm() {
 
       setServerError(result.message ?? 'Unable to save your profile');
     });
+  }
+  function handleCancel() {
+    form.reset({
+      age: user?.age?.toString() ?? '',
+      height: user?.height?.toString() ?? '',
+      weight: user?.weight?.toString() ?? '',
+      gender: user?.gender ?? 'male',
+      activity_level: user?.activityLevel ?? 'lightly_active',
+      weight_goal: user?.weightGoal ?? 'maintain',
+    });
+
+    setServerError(null);
   }
 
   return (
@@ -278,7 +299,12 @@ export function InputForm() {
               {serverError}
             </p>
           ) : null}
-          <Button type="button" variant="outline" className="cursor-pointer">
+          <Button
+            onClick={handleCancel}
+            type="button"
+            variant="outline"
+            className="cursor-pointer"
+          >
             Cancel
           </Button>
           <Button
