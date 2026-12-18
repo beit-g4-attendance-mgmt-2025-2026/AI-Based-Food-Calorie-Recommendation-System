@@ -24,6 +24,12 @@ enum ActivityLevel {
   very_active
 }
 
+enum WeightGoal {
+  lose
+  maintain
+  gain
+}
+
 enum MealType {
   breakfast
   lunch
