@@ -1,9 +1,9 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { PlusCircleIcon, UploadIcon, XIcon } from 'lucide-react';
+import { UploadIcon, XIcon } from 'lucide-react';
 import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import {
   FieldLabel,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { AnalyzeAiImageAction } from '@/lib/actions/AnalyzeAiImage.action';
 import {
   logFoodSchema,
   type LogFoodData,
@@ -24,6 +25,7 @@ type Ingredient = {
   id: string;
   name: string;
   portion: string;
+  removed?: boolean;
   nutrition: {
     weight: number;
     protein: number;
@@ -33,47 +35,7 @@ type Ingredient = {
   } | null;
 };
 
-const DEMO_INGREDIENTS: Ingredient[] = [
-  {
-    id: 'rice',
-    name: 'Cooked rice',
-    portion: '150 g',
-    nutrition: {
-      weight: 150,
-      protein: 4,
-      carbs: 42.3,
-      fats: 0.4,
-      calories: 195,
-    },
-  },
-  {
-    id: 'chicken',
-    name: 'Chicken',
-    portion: '60 g',
-    nutrition: {
-      weight: 60,
-      protein: 18.6,
-      carbs: 0,
-      fats: 2.2,
-      calories: 99,
-    },
-  },
-  {
-    id: 'egg',
-    name: 'Egg',
-    portion: '1 large (50 g)',
-    nutrition: {
-      weight: 50,
-      protein: 6.3,
-      carbs: 0.4,
-      fats: 4.8,
-      calories: 72,
-    },
-  },
-];
-
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
-const DEMO_ANALYSIS_DELAY = 800;
 const EMPTY_FORM_VALUES: LogFoodFormValues = {
   foodName: '',
   protein: '',
@@ -83,23 +45,32 @@ const EMPTY_FORM_VALUES: LogFoodFormValues = {
   calories: '',
 };
 
-const LogFoodForm = () => {
+function fileToDataUrl(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+const FoodUploadForm = () => {
   const form = useForm<LogFoodFormValues, unknown, LogFoodData>({
     resolver: zodResolver(logFoodSchema),
     defaultValues: EMPTY_FORM_VALUES,
   });
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
-  const [ingredientName, setIngredientName] = useState('');
-  const [ingredientError, setIngredientError] = useState('');
+  // const [ingredientName, setIngredientName] = useState('');
+  // const [ingredientError, setIngredientError] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const [imageError, setImageError] = useState('');
   const [analysisStatus, setAnalysisStatus] = useState<
     'idle' | 'analyzing' | 'complete'
   >('idle');
+  const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState('');
   const imageInputRef = useRef<HTMLInputElement>(null);
-  const analysisTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const nextIngredientId = useRef(0);
 
   useEffect(() => {
@@ -108,12 +79,6 @@ const LogFoodForm = () => {
     };
   }, [imagePreviewUrl]);
 
-  useEffect(() => {
-    return () => {
-      if (analysisTimer.current) clearTimeout(analysisTimer.current);
-    };
-  }, []);
-
   function onSubmit(data: LogFoodData) {
     setFeedback(
       'The form is valid. This UI-only demo does not save entries yet.'
@@ -121,31 +86,31 @@ const LogFoodForm = () => {
     console.log(data);
   }
 
-  function addIngredient() {
-    const name = ingredientName.trim();
-    if (!name) {
-      setIngredientError('Enter an ingredient name first.');
-      return;
-    }
+  // function addIngredient() {
+  //   const name = ingredientName.trim();
+  //   if (!name) {
+  //     setIngredientError('Enter an ingredient name first.');
+  //     return;
+  //   }
 
-    setIngredients((current) => [
-      ...current,
-      {
-        id: `manual-${nextIngredientId.current++}`,
-        name,
-        portion: 'Added manually',
-        nutrition: null,
-      },
-    ]);
-    setIngredientName('');
-    setIngredientError('');
-    setFeedback('');
-  }
+  //   setIngredients((current) => [
+  //     ...current,
+  //     {
+  //       id: `manual-${nextIngredientId.current++}`,
+  //       name,
+  //       portion: 'Added manually',
+  //       nutrition: null,
+  //     },
+  //   ]);
+  //   setIngredientName('');
+  //   setIngredientError('');
+  //   setFeedback('');
+  // }
 
   function updateEstimatedNutrition(nextIngredients: Ingredient[]) {
     const estimated = nextIngredients.reduce(
       (totals, ingredient) => {
-        if (!ingredient.nutrition) return totals;
+        if (!ingredient.nutrition || ingredient.removed) return totals;
 
         return {
           weight: totals.weight + ingredient.nutrition.weight,
@@ -170,40 +135,61 @@ const LogFoodForm = () => {
     form.setValue('calories', value(estimated.calories), { shouldDirty: true });
   }
 
-  function startDemoAnalysis() {
-    if (analysisTimer.current) clearTimeout(analysisTimer.current);
+  function analyzeImage() {
+    if (!imageFile) return;
+
     setIngredients([]);
     setAnalysisStatus('analyzing');
     form.reset(EMPTY_FORM_VALUES);
     setFeedback('');
 
-    analysisTimer.current = setTimeout(() => {
-      const detectedIngredients = DEMO_INGREDIENTS.map((ingredient) => ({
-        ...ingredient,
-        nutrition: ingredient.nutrition ? { ...ingredient.nutrition } : null,
-      }));
-      setIngredients(detectedIngredients);
-      form.reset({
-        foodName: 'Chicken fried rice',
-        weight: '260',
-        protein: '28.9',
-        carbs: '42.7',
-        fats: '7.4',
-        calories: '366',
-      });
-      setAnalysisStatus('complete');
-      analysisTimer.current = null;
-    }, DEMO_ANALYSIS_DELAY);
+    startTransition(async () => {
+      try {
+        const image = await fileToDataUrl(imageFile);
+        const result = await AnalyzeAiImageAction({ image });
+
+        if (!result.success) {
+          setAnalysisStatus('idle');
+          setFeedback(result.message ?? 'Food analysis failed.');
+          return;
+        }
+
+        if (!('data' in result) || !result.data) {
+          setAnalysisStatus('idle');
+          setFeedback('The AI returned no ingredients.');
+          return;
+        }
+
+        const detectedIngredients = result.data.ingredients.map(
+          (ingredient, index) => ({
+            ...ingredient,
+            id: ingredient.id || `ai-${index}`,
+          })
+        );
+
+        setIngredients(detectedIngredients);
+        form.setValue('foodName', result.data.foodName, {
+          shouldDirty: true,
+          shouldValidate: true,
+        });
+        updateEstimatedNutrition(detectedIngredients);
+        setAnalysisStatus('complete');
+        setFeedback(
+          'Meal analysis completed. Review the estimates before saving.'
+        );
+      } catch {
+        setAnalysisStatus('idle');
+        setFeedback('Something went wrong while analyzing the image.');
+      }
+    });
   }
 
   function clearImageSelection() {
-    if (analysisTimer.current) clearTimeout(analysisTimer.current);
-    analysisTimer.current = null;
     setImageFile(null);
     setImagePreviewUrl(null);
     setIngredients([]);
-    setIngredientName('');
-    setIngredientError('');
+    // setIngredientName('');
+    // setIngredientError('');
     setAnalysisStatus('idle');
     setImageError('');
     setFeedback('');
@@ -230,17 +216,18 @@ const LogFoodForm = () => {
 
     setImageFile(file);
     setImagePreviewUrl(URL.createObjectURL(file));
+    setIngredients([]);
+    setAnalysisStatus('idle');
+    form.reset(EMPTY_FORM_VALUES);
+    setFeedback('');
     setImageError('');
-    startDemoAnalysis();
   }
 
   function resetForm() {
-    if (analysisTimer.current) clearTimeout(analysisTimer.current);
-    analysisTimer.current = null;
     form.reset(EMPTY_FORM_VALUES);
     setIngredients([]);
-    setIngredientName('');
-    setIngredientError('');
+    // setIngredientName('');
+    // setIngredientError('');
     setImageFile(null);
     setImagePreviewUrl(null);
     setImageError('');
@@ -304,9 +291,15 @@ const LogFoodForm = () => {
                 </Button>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
-              Demo mode: the selected image is not sent to an AI service.
-            </p>
+            {imageFile && (
+              <Button
+                type="button"
+                onClick={analyzeImage}
+                disabled={isPending || analysisStatus === 'analyzing'}
+              >
+                {isPending ? 'Analyzing…' : 'Analyze image'}
+              </Button>
+            )}
             {imageError && (
               <p role="alert" className="text-sm text-destructive">
                 {imageError}
@@ -324,7 +317,7 @@ const LogFoodForm = () => {
               </h2>
               <span
                 aria-live="polite"
-                className="rounded-2xl bg-[#a1ee87] px-4 py-1 text-xs text-white"
+                className="rounded-2xl font-bold bg-[#56da2b] px-4 py-1 text-xs text-white"
               >
                 {ingredients.length}{' '}
                 {ingredients.length === 1 ? 'ITEM' : 'ITEMS'}
@@ -338,8 +331,7 @@ const LogFoodForm = () => {
             )}
             {analysisStatus === 'complete' && (
               <p role="status" className="text-sm text-muted-foreground">
-                Demo result: these sample ingredients are not based on this
-                photo. Nutrition values are estimates.
+                Nutrition values are AI estimates. Review them before saving.
               </p>
             )}
             {ingredients.length > 0 ? (
@@ -347,9 +339,15 @@ const LogFoodForm = () => {
                 {ingredients.map((ingredient) => (
                   <li
                     key={ingredient.id}
-                    className="flex items-center justify-between gap-3 rounded-2xl bg-[#a1ee87] px-4 py-2"
+                    className={`flex items-center justify-between gap-3 rounded-2xl bg-[#a1ee87] px-4 py-2 transition-opacity ${
+                      ingredient.removed ? 'opacity-50' : ''
+                    }`}
                   >
-                    <div className="min-w-0">
+                    <div
+                      className={`min-w-0 ${
+                        ingredient.removed ? 'line-through' : ''
+                      }`}
+                    >
                       <h3 className="wrap-break-word">{ingredient.name}</h3>
                       <span className="text-sm text-muted-foreground">
                         {ingredient.portion}
@@ -362,10 +360,17 @@ const LogFoodForm = () => {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label={`Remove ${ingredient.name}`}
+                      aria-label={`${
+                        ingredient.removed ? 'Restore' : 'Mark'
+                      } ${ingredient.name} as ${
+                        ingredient.removed ? 'active' : 'removed'
+                      }`}
+                      aria-pressed={ingredient.removed}
                       onClick={() => {
-                        const nextIngredients = ingredients.filter(
-                          (item) => item.id !== ingredient.id
+                        const nextIngredients = ingredients.map((item) =>
+                          item.id === ingredient.id
+                            ? { ...item, removed: !item.removed }
+                            : item
                         );
                         setIngredients(nextIngredients);
                         updateEstimatedNutrition(nextIngredients);
@@ -387,7 +392,7 @@ const LogFoodForm = () => {
               </p>
             )}
 
-            <div className="space-y-2">
+            {/* <div className="space-y-2">
               <FieldLabel htmlFor="new-ingredient">
                 Add an ingredient
               </FieldLabel>
@@ -432,7 +437,7 @@ const LogFoodForm = () => {
                   {ingredientError}
                 </p>
               )}
-            </div>
+            </div> */}
           </section>
         </div>
 
@@ -687,4 +692,4 @@ const LogFoodForm = () => {
   );
 };
 
-export default LogFoodForm;
+export default FoodUploadForm;

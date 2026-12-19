@@ -11,6 +11,7 @@
 	},
 	"dependencies": {
 		"@ai-sdk/google": "^4.0.143",
+		"@ai-sdk/groq": "^4.0.99",
 		"@auth/prisma-adapter": "^2.11.3",
 		"@hookform/resolvers": "^7.0.13",
 		"@prisma/adapter-neon": "^7.8.0",

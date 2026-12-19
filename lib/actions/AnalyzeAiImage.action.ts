@@ -5,9 +5,59 @@ import { generateText, Output } from 'ai';
 
 import { AnalyzeAiImageOutputSchema } from '@/schema/AnalyzeAiImageSchema';
 
-import AnalyzeAiImageSchema from '@/schema/AnalyzeAiImageSchema';
+import AnalyzeAiImageSchema, {
+  type AnalyzeAiImageOutput,
+} from '@/schema/AnalyzeAiImageSchema';
 import { handleActionErrorResponse } from '../response';
 import validateBody from '../validateBody';
+
+function mergeIngredients(ingredients: AnalyzeAiImageOutput['ingredients']) {
+  const grouped = new Map<string, AnalyzeAiImageOutput['ingredients'][number]>();
+
+  for (const ingredient of ingredients) {
+    const name = ingredient.name.trim();
+    const key = name.toLowerCase();
+    const existing = grouped.get(key);
+
+    if (!existing) {
+      grouped.set(key, {
+        ...ingredient,
+        name,
+        nutrition: {
+          weight: Number(ingredient.nutrition.weight.toFixed(1)),
+          protein: Number(ingredient.nutrition.protein.toFixed(1)),
+          carbs: Number(ingredient.nutrition.carbs.toFixed(1)),
+          fats: Number(ingredient.nutrition.fats.toFixed(1)),
+          calories: Math.round(ingredient.nutrition.calories),
+        },
+        portion: `${Number(ingredient.nutrition.weight.toFixed(1))} g`,
+      });
+      continue;
+    }
+
+    const nutrition = {
+      weight: existing.nutrition.weight + ingredient.nutrition.weight,
+      protein: existing.nutrition.protein + ingredient.nutrition.protein,
+      carbs: existing.nutrition.carbs + ingredient.nutrition.carbs,
+      fats: existing.nutrition.fats + ingredient.nutrition.fats,
+      calories: existing.nutrition.calories + ingredient.nutrition.calories,
+    };
+
+    grouped.set(key, {
+      ...existing,
+      nutrition: {
+        weight: Number(nutrition.weight.toFixed(1)),
+        protein: Number(nutrition.protein.toFixed(1)),
+        carbs: Number(nutrition.carbs.toFixed(1)),
+        fats: Number(nutrition.fats.toFixed(1)),
+        calories: Math.round(nutrition.calories),
+      },
+      portion: `${Number(nutrition.weight.toFixed(1))} g`,
+    });
+  }
+
+  return Array.from(grouped.values());
+}
 
 export async function AnalyzeAiImageAction(params: { image: string }) {
   try {
@@ -39,6 +89,8 @@ export async function AnalyzeAiImageAction(params: { image: string }) {
         Analyze the provided food image and identify each visible food ingredient separately.
 
         Rules:
+        - Always return a concise foodName for the overall meal or dish.
+        - If the exact dish is uncertain, use the most likely general name, such as "Mixed meal" or "Unidentified meal".
         - Return each ingredient separately.
         - Estimate portion weight in grams.
         - Estimate protein, carbohydrates, fats in grams.
@@ -70,7 +122,12 @@ export async function AnalyzeAiImageAction(params: { image: string }) {
 
     return {
       success: true,
-      data: output,
+      data: output
+        ? {
+            ...output,
+            ingredients: mergeIngredients(output.ingredients),
+          }
+        : output,
     };
   } catch (error) {
     return handleActionErrorResponse(error);
