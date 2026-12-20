@@ -1,14 +1,19 @@
 import {
   ActivityLevel,
   Gender,
+  MealType,
   WeightGoal,
 } from '@/app/generated/prisma/enums';
 import {
   Armchair,
+  Coffee,
+  Cookie,
   Dumbbell,
   Footprints,
+  Moon,
   PersonStanding,
   Scale,
+  Sun,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
@@ -55,4 +60,27 @@ const WEIGHT_GOAL = [
   },
 ];
 
-export { ACTIVITY_LEVELS, GENDERS, WEIGHT_GOAL };
+const MEAL_TYPES = [
+  {
+    label: 'Breakfast',
+    value: MealType.breakfast,
+    icon: Coffee,
+  },
+  {
+    label: 'Lunch',
+    value: MealType.lunch,
+    icon: Sun,
+  },
+  {
+    label: 'Dinner',
+    value: MealType.dinner,
+    icon: Moon,
+  },
+  {
+    label: 'Snack',
+    value: MealType.snack,
+    icon: Cookie,
+  },
+];
+
+export { ACTIVITY_LEVELS, GENDERS, MEAL_TYPES, WEIGHT_GOAL };

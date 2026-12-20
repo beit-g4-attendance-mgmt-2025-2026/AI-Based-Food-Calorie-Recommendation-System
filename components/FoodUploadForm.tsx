@@ -14,12 +14,15 @@ import {
   FieldLabel,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { MEAL_TYPES } from '@/constants/index.constants';
 import { AnalyzeAiImageAction } from '@/lib/actions/AnalyzeAiImage.action';
+import SaveFoodLogAction from '@/lib/actions/SaveFoodLog.action';
 import {
   logFoodSchema,
   type LogFoodData,
   type LogFoodFormValues,
 } from '@/schema/logFoodSchema';
+import { toast } from 'sonner';
 
 type Ingredient = {
   id: string;
@@ -35,9 +38,14 @@ type Ingredient = {
   } | null;
 };
 
+type IngredientWithNutrition = Ingredient & {
+  nutrition: NonNullable<Ingredient['nutrition']>;
+};
+
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const EMPTY_FORM_VALUES: LogFoodFormValues = {
   foodName: '',
+  mealType: '' as LogFoodFormValues['mealType'],
   protein: '',
   carbs: '',
   weight: '',
@@ -69,6 +77,7 @@ const FoodUploadForm = () => {
     'idle' | 'analyzing' | 'complete'
   >('idle');
   const [isPending, startTransition] = useTransition();
+  const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState('');
   const imageInputRef = useRef<HTMLInputElement>(null);
   const nextIngredientId = useRef(0);
@@ -80,10 +89,40 @@ const FoodUploadForm = () => {
   }, [imagePreviewUrl]);
 
   function onSubmit(data: LogFoodData) {
-    setFeedback(
-      'The form is valid. This UI-only demo does not save entries yet.'
+    const activeIngredients = ingredients.filter(
+      (ingredient): ingredient is IngredientWithNutrition =>
+        !ingredient.removed && Boolean(ingredient.nutrition)
     );
-    console.log(data);
+
+    if (activeIngredients.length === 0) {
+      toast.error('At least one active ingredient is required to save.');
+      return;
+    }
+
+    setIsSaving(true);
+
+    startTransition(async () => {
+      try {
+        const result = await SaveFoodLogAction({
+          foodName: data.foodName,
+          mealType: data.mealType,
+          ingredients: activeIngredients.map(({ id, name, nutrition }) => ({
+            id,
+            name,
+            nutrition,
+          })),
+        });
+
+        if (!result.success) {
+          toast.error(result.message);
+        }
+
+        resetForm();
+        toast.success('Food log saved successfully.');
+      } finally {
+        setIsSaving(false);
+      }
+    });
   }
 
   // function addIngredient() {
@@ -150,13 +189,13 @@ const FoodUploadForm = () => {
 
         if (!result.success) {
           setAnalysisStatus('idle');
-          setFeedback(result.message ?? 'Food analysis failed.');
+          toast.error(result.message ?? 'Food analysis failed.');
           return;
         }
 
         if (!('data' in result) || !result.data) {
           setAnalysisStatus('idle');
-          setFeedback('The AI returned no ingredients.');
+          toast.message('The AI returned no ingredients.');
           return;
         }
 
@@ -179,7 +218,7 @@ const FoodUploadForm = () => {
         );
       } catch {
         setAnalysisStatus('idle');
-        setFeedback('Something went wrong while analyzing the image.');
+        toast.error('Something went wrong while analyzing the image.');
       }
     });
   }
@@ -297,7 +336,9 @@ const FoodUploadForm = () => {
                 onClick={analyzeImage}
                 disabled={isPending || analysisStatus === 'analyzing'}
               >
-                {isPending ? 'Analyzing…' : 'Analyze image'}
+                {analysisStatus === 'analyzing'
+                  ? 'Analyzing…'
+                  : 'Analyze image'}
               </Button>
             )}
             {imageError && (
@@ -484,6 +525,7 @@ const FoodUploadForm = () => {
                   </Field>
                 )}
               />
+
               <div className="grid grid-cols-2 gap-4">
                 <Controller
                   name="protein"
@@ -668,6 +710,45 @@ const FoodUploadForm = () => {
                 />
               </div>
             </div>
+            <div className="flex gap-2 ">
+              <Controller
+                name="mealType"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel>Type</FieldLabel>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full">
+                      {MEAL_TYPES.map((meal_type) => {
+                        const Icon = meal_type.icon;
+                        const isSelected = field.value === meal_type.value;
+
+                        return (
+                          <button
+                            key={meal_type.value}
+                            type="button"
+                            onClick={() => field.onChange(meal_type.value)}
+                            aria-pressed={isSelected}
+                            className={`flex flex-col w-full min-w-0 items-center justify-between gap-2 rounded-2xl border p-1  cursor-pointer transition-colors text-xs ${
+                              isSelected
+                                ? 'border-[#56da2b] bg-[#EAF3E9] text-[#56da2b]'
+                                : 'border-input hover:bg-accent'
+                            }`}
+                          >
+                            <Icon size={20} />
+                            <span>{meal_type.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
+            </div>
           </div>
         </section>
 
@@ -677,9 +758,10 @@ const FoodUploadForm = () => {
           </Button>
           <Button
             type="submit"
+            disabled={isPending || isSaving}
             className="bg-[#56da2b] font-semibold text-white hover:bg-[#a1ee87] hover:text-white"
           >
-            Save Entry
+            {isSaving ? 'Saving…' : 'Save Entry'}
           </Button>
         </div>
         {feedback && (

@@ -3,6 +3,10 @@ import { z } from 'zod';
 export const logFoodSchema = z.object({
   foodName: z.string().trim().min(1, { message: 'Food name is required' }),
 
+  mealType: z.enum(['breakfast', 'lunch', 'dinner', 'snack'], {
+    message: 'Meal type is required',
+  }),
+
   protein: z
     .string()
     .trim()
