@@ -89,6 +89,7 @@ model Account {
 model FoodLog {
   id        String   @id @default(cuid())
   userId    String   @map("user_id")
+  name      String
   mealType  MealType @map("meal_type")
   totalCal  Int      @map("total_cal")
   imageUrl  String?  @map("image_url")
