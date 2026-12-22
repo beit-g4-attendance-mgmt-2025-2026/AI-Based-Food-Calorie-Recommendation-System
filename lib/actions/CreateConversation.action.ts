@@ -29,17 +29,29 @@ export async function CreateConversationAction(): Promise<CreateConversationResu
       };
     }
 
-    const conversation = await prisma.chatConversation.create({
-      data: {
-        userId: session.user.id,
-        title: 'New Chat',
-      },
+    const existingConversation = await prisma.chatConversation.findFirst({
+      where: { userId: session.user.id },
+      orderBy: { updatedAt: 'desc' },
       select: {
         id: true,
         title: true,
         createdAt: true,
       },
     });
+
+    const conversation =
+      existingConversation ??
+      (await prisma.chatConversation.create({
+        data: {
+          userId: session.user.id,
+          title: 'New Chat',
+        },
+        select: {
+          id: true,
+          title: true,
+          createdAt: true,
+        },
+      }));
 
     return {
       success: true,
