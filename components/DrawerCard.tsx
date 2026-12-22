@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 
-import ChatForm from '@/components/ChatForm';
+import ChatPanel from '@/components/ai-assistant/ChatPannel';
 import { Button } from '@/components/ui/button';
 import {
   Drawer,
@@ -45,21 +45,8 @@ export function DrawerCard() {
           </DrawerDescription>
         </DrawerHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          <ChatForm
-            messages={[
-              {
-                id: '1',
-                role: 'user',
-                content: 'Hello, have a great day!',
-              },
-              {
-                id: '2',
-                role: 'assistant',
-                content: 'Hello! How can I help you with your nutrition today?',
-              },
-            ]}
-          />
+        <div className="flex min-h-0 flex-1 flex-col">
+          <ChatPanel />
         </div>
 
         <DrawerFooter>
