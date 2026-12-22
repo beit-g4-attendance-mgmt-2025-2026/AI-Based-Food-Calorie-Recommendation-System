@@ -1,3 +1,4 @@
+import { DrawerCard } from '@/components/DrawerCard';
 import Navbar from '@/components/Navbar';
 import { ReactNode } from 'react';
 
@@ -8,6 +9,7 @@ const layout = ({ children }: { children: ReactNode }) => {
       <div className="">
         <div className="">{children}</div>
       </div>
+      <DrawerCard />
     </>
   );
 };
