@@ -1,4 +1,4 @@
-import { CountChart } from '@/components/CountChart';
+import { BmiChart } from '@/components/BmiChart';
 import { ProfileForm } from '@/components/ProfileForm';
 import { MatricIcon } from '@/components/icons/MatricIcon';
 import { Progress } from '@/components/ui/progress';
@@ -48,7 +48,7 @@ const page = async () => {
           {/* right content */}
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-4 rounded-lg border bg-card p-4">
-              <CountChart bmi={data.user.bmi} />
+              <BmiChart bmi={data.user.bmi} />
             </div>
             <div className="flex flex-col items-center gap-4 rounded-lg border bg-card p-4">
               <div className="flex justify-between items-center w-full">
@@ -66,13 +66,6 @@ const page = async () => {
                 </h1>
                 <Progress currentValue={1800} targetValue={2450} />
               </div>
-              {/* <Button
-                variant={'outline'}
-
-                className="cursor-pointer bg-[#56da2b] w-full text-white font-semibold hover:bg-[#a1ee87] hover:text-white"
-              >
-                <RefreshCw /> Recalculate Goal
-              </Button> */}
             </div>
           </div>
         </div>

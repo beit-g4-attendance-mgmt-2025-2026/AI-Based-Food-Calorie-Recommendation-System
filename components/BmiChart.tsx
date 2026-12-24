@@ -4,22 +4,6 @@ import { Label, Pie, PieChart } from 'recharts';
 
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 
-// const currentBMI = 25.4;
-// const maxBMI = 32;
-
-// const chartData = [
-//   {
-//     name: 'current_bmi',
-//     value: Math.min(currentBMI, maxBMI),
-//     fill: '#56da2b',
-//   },
-//   {
-//     name: 'remaining',
-//     value: Math.max(maxBMI - currentBMI, 0),
-//     fill: '#EAF3E9',
-//   },
-// ];
-
 const chartConfig = {
   value: {
     label: 'BMI',
@@ -39,7 +23,7 @@ function getBMICategory(bmi: number): string {
   return 'OBESITY III';
 }
 
-export function CountChart({ bmi }: { bmi: number | null }) {
+export function BmiChart({ bmi }: { bmi: number | null }) {
   if (bmi === null) {
     return (
       <div className="grid w-full min-w-0 gap-4">

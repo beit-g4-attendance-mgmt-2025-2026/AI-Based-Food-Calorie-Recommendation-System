@@ -15,56 +15,36 @@ import {
   DrawerTrigger,
 } from '@/components/ui/drawer';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { CreateConversationAction } from '@/lib/actions/CreateConversation.action';
 import { MessageCircle } from 'lucide-react';
 
-export function DrawerCard() {
+const TEMPORARY_CHAT_PREFIX = 'temporary-chat:';
+
+type DrawerCardProps = {
+  userId: string | null;
+};
+
+export function DrawerCard({ userId }: DrawerCardProps) {
   const isMobile = useIsMobile();
   const [open, setOpen] = React.useState(false);
-  const [conversationId, setConversationId] = React.useState<string | null>(
-    null
-  );
-  const [isCreating, setIsCreating] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  const storageKey = userId ? `${TEMPORARY_CHAT_PREFIX}${userId}` : null;
 
-  const handleOpenChange = async (nextOpen: boolean) => {
-    if (!nextOpen) {
-      setOpen(false);
-      return;
-    }
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
 
-    setOpen(true);
-    setError(null);
-
-    // Reuse current conversation
-    if (conversationId) return;
-
-    // Prevent duplicate creation
-    if (isCreating) return;
-
-    setIsCreating(true);
-
-    try {
-      const result = await CreateConversationAction();
-
-      if (!result.success || !result.data?.conversation) {
-        setError(result.message ?? 'Unable to create conversation.');
-        return;
+    for (const key of Object.keys(window.sessionStorage)) {
+      if (!key.startsWith(TEMPORARY_CHAT_PREFIX)) continue;
+      if (!storageKey || key !== storageKey) {
+        window.sessionStorage.removeItem(key);
       }
-
-      setConversationId(result.data.conversation.id);
-    } catch (error) {
-      console.error('Conversation Creation Error:', error);
-      setError('Unable to create conversation. Please try again.');
-    } finally {
-      setIsCreating(false);
     }
-  };
+  }, [storageKey]);
+
+  if (!userId || !storageKey) return null;
 
   return (
     <Drawer
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={setOpen}
       direction={isMobile ? 'bottom' : 'right'}
     >
       <DrawerTrigger asChild>
@@ -86,29 +66,7 @@ export function DrawerCard() {
         </DrawerHeader>
 
         <div className="flex min-h-0 flex-1 flex-col">
-          {isCreating && (
-            <p className="p-4 text-center text-sm text-muted-foreground">
-              Creating conversation...
-            </p>
-          )}
-
-          {error && (
-            <div className="flex flex-col items-center gap-3 p-4">
-              <p className="text-sm text-destructive">{error}</p>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleOpenChange(true)}
-              >
-                Try again
-              </Button>
-            </div>
-          )}
-
-          {conversationId && !isCreating && !error && (
-            <ChatPanel key={conversationId} conversationId={conversationId} />
-          )}
+          <ChatPanel storageKey={storageKey} />
         </div>
 
         <DrawerFooter>
