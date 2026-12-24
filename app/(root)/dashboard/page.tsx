@@ -1,3 +1,4 @@
+import GetFoodAction from '@/lib/actions/GetFood.action';
 import GetUserAction from '@/lib/actions/user.action';
 
 import { isProfileComplete } from '@/lib/profile';
@@ -6,7 +7,12 @@ import { redirect } from 'next/navigation';
 import Dashboard from './components/Dashboard';
 
 export default async function DashboardPage() {
-  const { data } = await GetUserAction();
+  const [{ data }, foodResult] = await Promise.all([
+    GetUserAction(),
+    GetFoodAction(),
+  ]);
+  // console.log('user data: ', data?.user);
+  // console.log('calorie data:  ', foodResult.data);
 
   if (!data?.user) {
     redirect(ROUTES.LOGIN);
@@ -16,5 +22,14 @@ export default async function DashboardPage() {
     redirect('/onboarding');
   }
 
-  return <Dashboard />;
+  if (!foodResult.data) {
+    throw new Error(foodResult.message ?? 'Unable to load food data');
+  }
+
+  return (
+    <Dashboard
+      dailyGoal={data.user.dailyGoal ?? 2000}
+      consumed={foodResult.data.consumed}
+    />
+  );
 }

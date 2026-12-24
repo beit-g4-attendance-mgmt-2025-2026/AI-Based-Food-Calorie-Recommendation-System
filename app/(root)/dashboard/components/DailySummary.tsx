@@ -5,14 +5,15 @@ import { useState } from 'react';
 
 interface DailySummaryProps {
   dailyGoal: number;
+  calories: number;
   onGoalChange: (goal: number) => void;
 }
 
 export default function DailySummary({
   dailyGoal,
+  calories,
   onGoalChange,
 }: DailySummaryProps) {
-  const [calories] = useState(1540);
   const [showGoalInput, setShowGoalInput] = useState(false);
   const [newGoal, setNewGoal] = useState(String(dailyGoal));
 
@@ -37,7 +38,7 @@ export default function DailySummary({
           </p>
         </div>
 
-        <span className="rounded-full bg-pink-50 px-4 py-2 text-xs font-medium text-pink-500">
+        <span className="rounded-full bg-[#EAF3E9] px-4 py-2 font-bold text-xs  text-[#56da2b]">
           Today
         </span>
       </div>
@@ -47,7 +48,7 @@ export default function DailySummary({
         <div
           className="relative flex size-44 shrink-0 items-center justify-center rounded-full"
           style={{
-            background: `conic-gradient(#db3d9e ${progress}%, #f3e8f0 ${progress}%)`,
+            background: `conic-gradient(#56da2b ${progress}%, #EAF3E9 ${progress}%)`,
           }}
         >
           <div className="flex size-36 flex-col items-center justify-center rounded-full bg-white">
@@ -70,15 +71,15 @@ export default function DailySummary({
 
             <div className="h-2.5 overflow-hidden rounded-full bg-gray-100">
               <div
-                className="h-full rounded-full bg-pink-500 transition-all"
+                className="h-full rounded-full bg-[#56da2b] transition-all"
                 style={{ width: `${progress}%` }}
               />
             </div>
           </div>
 
           <div className="flex items-center gap-2 text-sm">
-            <TrendingUp size={19} className="text-pink-500" />
-            <span className="font-semibold text-pink-500">+2%</span>
+            <TrendingUp size={19} className="text-[#56da2b]" />
+            <span className="font-semibold text-[#56da2b]">+2%</span>
             <span className="text-gray-500">from yesterday</span>
           </div>
 
@@ -89,11 +90,11 @@ export default function DailySummary({
                 min="1"
                 value={newGoal}
                 onChange={(e) => setNewGoal(e.target.value)}
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-pink-400"
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-[#EAF3E9]"
               />
               <button
                 onClick={handleGoalSave}
-                className="rounded-lg bg-pink-500 px-4 text-sm font-medium text-white hover:bg-pink-600"
+                className="rounded-lg bg-[#56da2b] px-4 text-sm font-medium text-white"
               >
                 Save
               </button>
@@ -105,7 +106,7 @@ export default function DailySummary({
               setNewGoal(String(dailyGoal));
               setShowGoalInput(!showGoalInput);
             }}
-            className="w-full rounded-full border border-pink-500 px-5 py-3 text-sm font-semibold text-pink-500 transition hover:bg-pink-500 hover:text-white"
+            className="w-full rounded-full border border-[#56da2b] px-5 py-3 text-sm font-semibold text-[#56da2b] transition hover:bg-[#56da2b] hover:text-white cursor-pointer"
           >
             Adjust Daily Goal
           </button>

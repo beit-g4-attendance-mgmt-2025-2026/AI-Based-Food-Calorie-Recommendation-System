@@ -5,9 +5,31 @@ import HydrationCard from './HydrationCard';
 import MacroSummary from './MacroSummary';
 import WeightTrendChart from './WeightTrendChart';
 
-const Dashboard = () => {
-  const [dailyGoal, setDailyGoal] = useState(2200);
+type MacroTotals = {
+  calories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+};
+
+type DashboardProps = {
+  dailyGoal: number;
+  consumed: MacroTotals;
+};
+
+const Dashboard = ({
+  dailyGoal: initialDailyGoal,
+  consumed,
+}: DashboardProps) => {
+  const [dailyGoal, setDailyGoal] = useState(initialDailyGoal);
   const [waterIntake, setWaterIntake] = useState(1750);
+
+  const macroGoals = {
+    protein: (dailyGoal * 0.3) / 4,
+    carbs: (dailyGoal * 0.4) / 4,
+    fats: (dailyGoal * 0.3) / 9,
+  };
+
   return (
     <main className="min-h-screen max-w-full mx-auto px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
@@ -22,11 +44,15 @@ const Dashboard = () => {
 
         <section className="grid grid-cols-1 gap-6 rounded-3xl bg-white p-6 shadow-sm lg:grid-cols-12 lg:p-8">
           <div className="lg:col-span-8">
-            <DailySummary dailyGoal={dailyGoal} onGoalChange={setDailyGoal} />
+            <DailySummary
+              dailyGoal={dailyGoal}
+              calories={consumed.calories}
+              onGoalChange={setDailyGoal}
+            />
           </div>
 
           <div className="lg:col-span-4">
-            <MacroSummary />
+            <MacroSummary consumed={consumed} goals={macroGoals} />
           </div>
         </section>
 

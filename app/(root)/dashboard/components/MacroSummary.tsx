@@ -1,25 +1,36 @@
-const macros = [
-  {
-    name: 'Protein',
-    consumed: 120,
-    goal: 150,
-    color: 'bg-pink-500',
-  },
-  {
-    name: 'Carbs',
-    consumed: 145,
-    goal: 220,
-    color: 'bg-purple-500',
-  },
-  {
-    name: 'Fats',
-    consumed: 48,
-    goal: 70,
-    color: 'bg-cyan-500',
-  },
-];
+type MacroValues = {
+  protein: number;
+  carbs: number;
+  fats: number;
+};
 
-export default function MacroSummary() {
+interface MacroSummaryProps {
+  consumed: MacroValues;
+  goals: MacroValues;
+}
+
+export default function MacroSummary({ consumed, goals }: MacroSummaryProps) {
+  const macros = [
+    {
+      name: 'Protein',
+      consumed: consumed.protein,
+      goal: goals.protein,
+      color: 'bg-[#56da2b]',
+    },
+    {
+      name: 'Carbs',
+      consumed: consumed.carbs,
+      goal: goals.carbs,
+      color: 'bg-purple-500',
+    },
+    {
+      name: 'Fats',
+      consumed: consumed.fats,
+      goal: goals.fats,
+      color: 'bg-cyan-500',
+    },
+  ];
+
   return (
     <div className="flex h-full flex-col justify-center gap-7">
       <h2 className="font-semibold text-gray-800">Macros</h2>
@@ -33,7 +44,7 @@ export default function MacroSummary() {
               <span className="text-sm text-gray-500">{macro.name}</span>
 
               <span className="text-sm font-semibold text-gray-800">
-                {macro.consumed}g / {macro.goal}g
+                {Math.round(macro.consumed)}g / {Math.round(macro.goal)}g
               </span>
             </div>
 

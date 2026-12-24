@@ -2,6 +2,7 @@ import { BmiChart } from '@/components/BmiChart';
 import { ProfileForm } from '@/components/ProfileForm';
 import { MatricIcon } from '@/components/icons/MatricIcon';
 import { Progress } from '@/components/ui/progress';
+import GetFoodAction from '@/lib/actions/GetFood.action';
 import GetUserAction from '@/lib/actions/user.action';
 import ROUTES from '@/routes';
 import { GoalIcon } from 'lucide-react';
@@ -9,11 +10,18 @@ import Image from 'next/image';
 import { redirect } from 'next/navigation';
 
 const page = async () => {
-  const { data } = await GetUserAction();
+  const [{ data }, foodResult] = await Promise.all([
+    GetUserAction(),
+    GetFoodAction(),
+  ]);
 
   if (!data?.user) {
     redirect(ROUTES.LOGIN);
   }
+
+  const consumedCalories = foodResult.data?.consumed.calories ?? 0;
+  const dailyGoal = data.user.dailyGoal ?? 0;
+
   return (
     <div className="min-h-screen max-w-full mx-auto px-4 py-8 sm:px-6 lg:px-8">
       <div>
@@ -64,7 +72,10 @@ const page = async () => {
                   {data.user.dailyGoal}
                   <span className="text-muted-foreground">kcal</span>
                 </h1>
-                <Progress currentValue={1800} targetValue={2450} />
+                <Progress
+                  currentValue={consumedCalories}
+                  targetValue={dailyGoal}
+                />
               </div>
             </div>
           </div>
