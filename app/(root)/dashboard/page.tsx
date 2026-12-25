@@ -1,4 +1,5 @@
 import GetFoodAction from '@/lib/actions/GetFood.action';
+import GetWeeklyNutritionAction from '@/lib/actions/GetWeeklyNutrition.action';
 import GetUserAction from '@/lib/actions/user.action';
 
 import { isProfileComplete } from '@/lib/profile';
@@ -7,12 +8,14 @@ import { redirect } from 'next/navigation';
 import Dashboard from './components/Dashboard';
 
 export default async function DashboardPage() {
-  const [{ data }, foodResult] = await Promise.all([
+  const [{ data }, foodResult, weeklyNutritionResult] = await Promise.all([
     GetUserAction(),
     GetFoodAction(),
+    GetWeeklyNutritionAction(),
   ]);
   // console.log('user data: ', data?.user);
   // console.log('calorie data:  ', foodResult.data);
+  // console.log('weekly calories data:  ', weeklyNutritionResult.data);
 
   if (!data?.user) {
     redirect(ROUTES.LOGIN);
@@ -26,10 +29,17 @@ export default async function DashboardPage() {
     throw new Error(foodResult.message ?? 'Unable to load food data');
   }
 
+  if (!weeklyNutritionResult.data) {
+    throw new Error(
+      weeklyNutritionResult.message ?? 'Unable to load weekly nutrition data'
+    );
+  }
+
   return (
     <Dashboard
       dailyGoal={data.user.dailyGoal ?? 2000}
       consumed={foodResult.data.consumed}
+      weeklyNutrition={weeklyNutritionResult.data.days}
     />
   );
 }

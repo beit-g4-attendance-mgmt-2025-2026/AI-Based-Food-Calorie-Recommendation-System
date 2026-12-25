@@ -4,6 +4,9 @@ import DailySummary from './DailySummary';
 import HydrationCard from './HydrationCard';
 import MacroSummary from './MacroSummary';
 import WeightTrendChart from './WeightTrendChart';
+import WeeklyNutritionAnalytics from './WeeklyNutritionAnalytics';
+
+import type { WeeklyNutritionDay } from '@/lib/actions/GetWeeklyNutrition.action';
 
 type MacroTotals = {
   calories: number;
@@ -15,11 +18,13 @@ type MacroTotals = {
 type DashboardProps = {
   dailyGoal: number;
   consumed: MacroTotals;
+  weeklyNutrition: WeeklyNutritionDay[];
 };
 
 const Dashboard = ({
   dailyGoal: initialDailyGoal,
   consumed,
+  weeklyNutrition,
 }: DashboardProps) => {
   const [dailyGoal, setDailyGoal] = useState(initialDailyGoal);
   const [waterIntake, setWaterIntake] = useState(1750);
@@ -55,6 +60,8 @@ const Dashboard = ({
             <MacroSummary consumed={consumed} goals={macroGoals} />
           </div>
         </section>
+
+        <WeeklyNutritionAnalytics days={weeklyNutrition} />
 
         {/* Hydration,  and Weight */}
         <section className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
