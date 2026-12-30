@@ -16,7 +16,7 @@ const addWaterSchema = z.object({
 
 type GetWaterResult = {
   success: boolean;
-  data?: { totalMl: number } | null;
+  data?: { totalMl: number; entryCount: number } | null;
   message?: string;
   details?: object | null;
 };
@@ -24,6 +24,17 @@ type GetWaterResult = {
 type AddWaterResult = {
   success: boolean;
   data?: { amountMl: number } | null;
+  message?: string;
+  details?: object | null;
+};
+
+type UndoWaterResult = {
+  success: boolean;
+  data?: {
+    removedAmountMl: number;
+    totalMl: number;
+    entryCount: number;
+  } | null;
   message?: string;
   details?: object | null;
 };
@@ -55,11 +66,15 @@ export const GetWaterAction = cache(async (): Promise<GetWaterResult> => {
         },
       },
       _sum: { amountMl: true },
+      _count: { _all: true },
     });
 
     return {
       success: true,
-      data: { totalMl: summary._sum.amountMl ?? 0 },
+      data: {
+        totalMl: summary._sum.amountMl ?? 0,
+        entryCount: summary._count._all,
+      },
     };
   } catch (error) {
     return handleActionErrorResponse(error);
@@ -94,6 +109,79 @@ export async function AddWaterLogAction(
     return {
       success: true,
       data: { amountMl: parsed.amountMl },
+    };
+  } catch (error) {
+    return handleActionErrorResponse(error);
+  }
+}
+
+export async function UndoLastWaterLogAction(): Promise<UndoWaterResult> {
+  try {
+    const session = await auth();
+
+    if (!session?.user?.id) {
+      return {
+        success: false,
+        message: 'User is not authenticated',
+        details: null,
+      };
+    }
+
+    const userId = session.user.id;
+    const timeZone = resolveTimeZone((await cookies()).get('tz')?.value);
+    const { startOfToday, startOfTomorrow } = getZonedDateRanges(
+      new Date(),
+      timeZone
+    );
+    const todayFilter = {
+      userId,
+      createdAt: {
+        gte: startOfToday,
+        lt: startOfTomorrow,
+      },
+    };
+
+    const result = await prisma.$transaction(async (transaction) => {
+      const latest = await transaction.waterLog.findFirst({
+        where: todayFilter,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: { id: true, amountMl: true },
+      });
+
+      if (!latest) return null;
+
+      const deleted = await transaction.waterLog.deleteMany({
+        where: { id: latest.id, userId },
+      });
+
+      if (deleted.count === 0) return null;
+
+      const summary = await transaction.waterLog.aggregate({
+        where: todayFilter,
+        _sum: { amountMl: true },
+        _count: { _all: true },
+      });
+
+      return {
+        removedAmountMl: latest.amountMl,
+        totalMl: summary._sum.amountMl ?? 0,
+        entryCount: summary._count._all,
+      };
+    });
+
+    if (!result) {
+      return {
+        success: false,
+        message: 'No water entries logged today to undo.',
+        details: null,
+      };
+    }
+
+    revalidatePath('/dashboard');
+
+    return {
+      success: true,
+      data: result,
     };
   } catch (error) {
     return handleActionErrorResponse(error);

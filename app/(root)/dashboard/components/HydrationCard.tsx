@@ -1,23 +1,46 @@
 'use client';
 
 import { DAILY_WATER_TARGET_ML } from '@/lib/utils/calories';
-import { Droplet, Plus } from 'lucide-react';
+import { Droplet, Plus, RotateCcw } from 'lucide-react';
+import { type FormEvent, useState } from 'react';
 
 interface HydrationCardProps {
   waterIntake: number;
+  canUndo?: boolean;
   isSaving?: boolean;
-  onAddWater: () => void;
+  onAddWater: (amountMl: number) => void;
+  onUndoWater: () => void;
 }
 
 export default function HydrationCard({
   waterIntake,
+  canUndo = false,
   isSaving = false,
   onAddWater,
+  onUndoWater,
 }: HydrationCardProps) {
+  const [showCustomInput, setShowCustomInput] = useState(false);
+  const [customAmount, setCustomAmount] = useState('');
+  const [customError, setCustomError] = useState('');
+
   const target = DAILY_WATER_TARGET_ML;
   const progress = Math.min((waterIntake / target) * 100, 100);
-
   const bars = [35, 55, 90, 60, 48, 55];
+
+  function handleCustomSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const amount = Number(customAmount);
+
+    if (!Number.isInteger(amount) || amount < 50 || amount > 2000) {
+      setCustomError('Enter a whole number between 50 and 2000 ml.');
+      return;
+    }
+
+    setCustomError('');
+    setCustomAmount('');
+    setShowCustomInput(false);
+    onAddWater(amount);
+  }
 
   return (
     <div className="rounded-3xl bg-white p-6 shadow-sm">
@@ -62,12 +85,70 @@ export default function HydrationCard({
           type="button"
           disabled={isSaving}
           aria-label="Add 250ml of water"
-          onClick={onAddWater}
+          onClick={() => onAddWater(250)}
           className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-cyan-600 py-3 text-sm font-semibold text-white transition hover:bg-cyan-700 disabled:opacity-50 cursor-pointer"
         >
-          <Plus size={17} />
+          <Plus size={17} aria-hidden="true" />
           250ml
         </button>
+
+        <div className="mt-2.5 flex gap-2">
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={() => {
+              setShowCustomInput((open) => !open);
+              setCustomError('');
+            }}
+            className="flex-1 rounded-full border border-cyan-200 px-3 py-2 text-xs font-semibold text-cyan-700 transition hover:bg-cyan-50 disabled:opacity-50 cursor-pointer"
+          >
+            Custom
+          </button>
+          <button
+            type="button"
+            disabled={isSaving || !canUndo}
+            aria-label="Undo last water entry"
+            onClick={onUndoWater}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          >
+            <RotateCcw size={14} aria-hidden="true" />
+            Undo
+          </button>
+        </div>
+
+        {showCustomInput && (
+          <form onSubmit={handleCustomSubmit} className="mt-3 space-y-1.5">
+            <div className="flex gap-2">
+              <input
+                type="number"
+                min={50}
+                max={2000}
+                step={10}
+                inputMode="numeric"
+                aria-label="Custom water amount in milliliters"
+                placeholder="ml (50–2000)"
+                value={customAmount}
+                onChange={(event) => {
+                  setCustomAmount(event.target.value);
+                  if (customError) setCustomError('');
+                }}
+                className="min-w-0 flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-cyan-500"
+              />
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="rounded-lg bg-cyan-600 px-4 text-sm font-medium text-white transition hover:bg-cyan-700 disabled:opacity-50 cursor-pointer"
+              >
+                Add
+              </button>
+            </div>
+            {customError && (
+              <p role="alert" className="text-left text-xs text-destructive">
+                {customError}
+              </p>
+            )}
+          </form>
+        )}
       </div>
     </div>
   );

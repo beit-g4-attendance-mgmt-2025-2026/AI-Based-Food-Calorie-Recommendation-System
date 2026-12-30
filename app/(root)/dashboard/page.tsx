@@ -43,6 +43,7 @@ export default async function DashboardPage() {
       weeklyElapsedDays={weeklyNutritionResult.data.elapsedDays}
       yesterdayCalories={weeklyNutritionResult.data.yesterdayCalories}
       initialWaterIntake={waterResult.data?.totalMl ?? 0}
+      initialWaterCount={waterResult.data?.entryCount ?? 0}
     />
   );
 }

@@ -5,7 +5,10 @@ import { toast } from 'sonner';
 
 import type { WeeklyNutritionDay } from '@/lib/actions/GetWeeklyNutrition.action';
 import { UpdateDailyGoalAction } from '@/lib/actions/UpdateDailyGoal.action';
-import { AddWaterLogAction } from '@/lib/actions/WaterLog.action';
+import {
+  AddWaterLogAction,
+  UndoLastWaterLogAction,
+} from '@/lib/actions/WaterLog.action';
 import { calculateMacroGoals } from '@/lib/utils/calories';
 import DailySummary from './DailySummary';
 import HydrationCard from './HydrationCard';
@@ -26,6 +29,7 @@ type DashboardProps = {
   weeklyElapsedDays: number;
   yesterdayCalories: number;
   initialWaterIntake: number;
+  initialWaterCount: number;
 };
 
 const Dashboard = ({
@@ -35,9 +39,11 @@ const Dashboard = ({
   weeklyElapsedDays,
   yesterdayCalories,
   initialWaterIntake,
+  initialWaterCount,
 }: DashboardProps) => {
   const [dailyGoal, setDailyGoal] = useState(initialDailyGoal);
   const [waterIntake, setWaterIntake] = useState(initialWaterIntake);
+  const [waterCount, setWaterCount] = useState(initialWaterCount);
   const [isSavingGoal, startGoalTransition] = useTransition();
   const [isSavingWater, startWaterTransition] = useTransition();
 
@@ -60,17 +66,37 @@ const Dashboard = ({
     });
   }
 
-  function handleAddWater() {
+  function handleAddWater(amountMl: number) {
     const previousWater = waterIntake;
-    setWaterIntake((prev) => prev + 250);
+    const previousCount = waterCount;
+    setWaterIntake((prev) => prev + amountMl);
+    setWaterCount((prev) => prev + 1);
 
     startWaterTransition(async () => {
-      const result = await AddWaterLogAction(250);
+      const result = await AddWaterLogAction(amountMl);
 
       if (!result.success) {
         setWaterIntake(previousWater);
+        setWaterCount(previousCount);
         toast.error(result.message ?? 'Unable to log water intake.');
       }
+    });
+  }
+
+  function handleUndoWater() {
+    if (waterCount <= 0) return;
+
+    startWaterTransition(async () => {
+      const result = await UndoLastWaterLogAction();
+
+      if (!result.success || !result.data) {
+        toast.error(result.message ?? 'Unable to undo water entry.');
+        return;
+      }
+
+      setWaterIntake(result.data.totalMl);
+      setWaterCount(result.data.entryCount);
+      toast.success(`Removed ${result.data.removedAmountMl} ml.`);
     });
   }
 
@@ -110,8 +136,10 @@ const Dashboard = ({
         <section className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           <HydrationCard
             waterIntake={waterIntake}
+            canUndo={waterCount > 0}
             isSaving={isSavingWater}
             onAddWater={handleAddWater}
+            onUndoWater={handleUndoWater}
           />
         </section>
       </div>
