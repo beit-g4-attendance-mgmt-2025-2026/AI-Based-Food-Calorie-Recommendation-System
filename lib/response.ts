@@ -1,47 +1,50 @@
-import { NextResponse } from "next/server";
-import { ZodError } from "zod";
-
-const handleSuccessResponse = (data: unknown, status: number = 200) => {
-	return NextResponse.json({ data, success: true }, { status });
-};
+import { NextResponse } from 'next/server';
+import { ZodError } from 'zod';
 
 const handleErrorResponse = (err: unknown) => {
-	let status = 500;
-	let message = err instanceof Error ? err.message : "Internal Server Error";
-	let details = null;
-	//handle validation error with zod
-	if (err instanceof ZodError) {
-		details = err.flatten().fieldErrors;
-		status = 400;
-		message = "Validation Error";
-	}
-	return NextResponse.json(
-		{
-			message,
-			success: false,
-			details,
-			status,
-		},
-		{ status },
-	);
-};
-const handleActionErrorResponse = (err: unknown) => {
-	let message = err instanceof Error ? err.message : "Internal Server Error";
-	let details = null;
-	//handle validation error with zod
-	if (err instanceof ZodError) {
-		details = err.flatten().fieldErrors;
-		message = "Validation Error";
-	}
-	return {
-		message,
-		success: false,
-		details,
-	};
+  let status = 500;
+  let message = 'Internal Server Error';
+  let details = null;
+
+  if (err instanceof ZodError) {
+    details = err.flatten().fieldErrors;
+    status = 400;
+    message = 'Validation Error';
+  } else if (typeof err === 'string') {
+    message = err;
+  } else {
+    console.error(err);
+  }
+
+  return NextResponse.json(
+    {
+      message,
+      success: false,
+      details,
+      status,
+    },
+    { status }
+  );
 };
 
-export {
-	handleSuccessResponse,
-	handleErrorResponse,
-	handleActionErrorResponse,
+const handleActionErrorResponse = (err: unknown) => {
+  let message = 'Internal Server Error';
+  let details = null;
+
+  if (err instanceof ZodError) {
+    details = err.flatten().fieldErrors;
+    message = 'Validation Error';
+  } else if (typeof err === 'string') {
+    message = err;
+  } else {
+    console.error(err);
+  }
+
+  return {
+    message,
+    success: false as const,
+    details,
+  };
 };
+
+export { handleActionErrorResponse, handleErrorResponse };

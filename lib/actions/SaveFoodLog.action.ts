@@ -66,12 +66,15 @@ const SaveFoodLogAction = async (
       };
     }
 
-    const totalCal = Math.round(
-      activeIngredients.reduce(
-        (total, ingredient) => total + ingredient.nutrition.calories,
-        0
-      )
-    );
+    const foodRows = activeIngredients.map((ingredient) => ({
+      name: ingredient.name,
+      calories: Math.round(ingredient.nutrition.calories),
+      protein: ingredient.nutrition.protein,
+      carbs: ingredient.nutrition.carbs,
+      fats: ingredient.nutrition.fats,
+      weightG: ingredient.nutrition.weight,
+    }));
+    const totalCal = foodRows.reduce((total, food) => total + food.calories, 0);
 
     const foodLog = await prisma.$transaction(async (transaction) =>
       transaction.foodLog.create({
@@ -82,14 +85,7 @@ const SaveFoodLogAction = async (
           totalCal,
           imageUrl: null,
           foods: {
-            create: activeIngredients.map((ingredient) => ({
-              name: ingredient.name,
-              calories: Math.round(ingredient.nutrition.calories),
-              protein: ingredient.nutrition.protein,
-              carbs: ingredient.nutrition.carbs,
-              fats: ingredient.nutrition.fats,
-              weightG: ingredient.nutrition.weight,
-            })),
+            create: foodRows,
           },
         },
         include: { foods: true },
@@ -98,6 +94,7 @@ const SaveFoodLogAction = async (
 
     revalidatePath('/log-food');
     revalidatePath('/dashboard');
+    revalidatePath('/profile');
 
     return {
       success: true,

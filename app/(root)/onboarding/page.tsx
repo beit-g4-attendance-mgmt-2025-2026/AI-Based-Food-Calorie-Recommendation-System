@@ -28,17 +28,9 @@ export default async function OnboardingPage() {
           </h1>
           <p className="text-muted-foreground">
             Add your health details to calculate your daily calorie target.
-            Profile editing will be added next.
           </p>
         </div>
 
-        {/* <div className="grid gap-3 rounded-xl bg-muted p-4 text-sm sm:grid-cols-2">
-          <p>Gender: {data.user?.gender ?? 'Not set'}</p>
-          <p>Age: {data.user?.age ?? 'Not set'}</p>
-          <p>Height: {data.user?.height ?? 'Not set'}</p>
-          <p>Weight: {data.user?.weight ?? 'Not set'}</p>
-          <p>Activity level: {data.user?.activityLevel ?? 'Not set'}</p>
-        </div> */}
         <ProfileForm />
 
         <SignOutButton />

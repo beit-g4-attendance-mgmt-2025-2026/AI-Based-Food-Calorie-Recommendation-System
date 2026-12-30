@@ -83,6 +83,10 @@ const SaveUserProfile = async (
         },
       });
     });
+    revalidatePath('/dashboard');
+    revalidatePath('/onboarding');
+    revalidatePath('/profile');
+
     return {
       success: true,
       data: { user },
@@ -90,9 +94,6 @@ const SaveUserProfile = async (
   } catch (error) {
     return handleActionErrorResponse(error);
   }
-
-  revalidatePath('/dashboard');
-  revalidatePath('/onboarding');
 };
 
 export default SaveUserProfile;

@@ -3,6 +3,7 @@ import {
   Gender,
   WeightGoal,
 } from '@/app/generated/prisma/enums';
+import type { AnalyzeAiImageOutput } from '@/schema/AnalyzeAiImageSchema';
 
 // Convert pounds to kilograms
 export function convertLbToKg(weightInLb: number): number {
@@ -66,5 +67,52 @@ export function calculateDailyCaloriesGoal(
     gain: 300,
   };
 
-  return Math.round(tdee + adjustments[goal]);
+  return Math.max(1200, Math.round(tdee + adjustments[goal]));
+}
+
+export function mergeIngredients(
+  ingredients: AnalyzeAiImageOutput['ingredients']
+) {
+  const grouped = new Map<
+    string,
+    AnalyzeAiImageOutput['ingredients'][number]
+  >();
+
+  for (const ingredient of ingredients) {
+    const name = ingredient.name.trim();
+    const key = name.toLowerCase();
+    const existing = grouped.get(key);
+
+    if (!existing) {
+      grouped.set(key, {
+        ...ingredient,
+        name,
+        nutrition: { ...ingredient.nutrition },
+      });
+      continue;
+    }
+
+    existing.nutrition.weight += ingredient.nutrition.weight;
+    existing.nutrition.protein += ingredient.nutrition.protein;
+    existing.nutrition.carbs += ingredient.nutrition.carbs;
+    existing.nutrition.fats += ingredient.nutrition.fats;
+    existing.nutrition.calories += ingredient.nutrition.calories;
+  }
+
+  const round1 = (value: number) => Math.round(value * 10) / 10;
+
+  return Array.from(grouped.values()).map((ingredient) => {
+    const weight = round1(ingredient.nutrition.weight);
+    return {
+      ...ingredient,
+      nutrition: {
+        weight,
+        protein: round1(ingredient.nutrition.protein),
+        carbs: round1(ingredient.nutrition.carbs),
+        fats: round1(ingredient.nutrition.fats),
+        calories: Math.round(ingredient.nutrition.calories),
+      },
+      portion: `${weight} g`,
+    };
+  });
 }

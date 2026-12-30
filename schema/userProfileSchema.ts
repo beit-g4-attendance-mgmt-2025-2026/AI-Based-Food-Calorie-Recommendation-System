@@ -42,6 +42,10 @@ export const userProfileSchema = z.object({
   weight: z
     .string()
     .trim()
+    .min(1, { message: 'Weight is required' })
+    .regex(/^\d+(\.\d+)?$/, {
+      message: 'Weight must be a valid number',
+    })
     .transform(Number)
     .pipe(
       z

@@ -68,8 +68,6 @@ const FoodUploadForm = () => {
     defaultValues: EMPTY_FORM_VALUES,
   });
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
-  // const [ingredientName, setIngredientName] = useState('');
-  // const [ingredientError, setIngredientError] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const [imageError, setImageError] = useState('');
@@ -80,7 +78,6 @@ const FoodUploadForm = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState('');
   const imageInputRef = useRef<HTMLInputElement>(null);
-  const nextIngredientId = useRef(0);
 
   useEffect(() => {
     return () => {
@@ -93,11 +90,43 @@ const FoodUploadForm = () => {
       (ingredient): ingredient is IngredientWithNutrition =>
         !ingredient.removed && Boolean(ingredient.nutrition)
     );
+    const estimated = activeIngredients.reduce(
+      (totals, ingredient) => ({
+        weight: totals.weight + ingredient.nutrition.weight,
+        protein: totals.protein + ingredient.nutrition.protein,
+        carbs: totals.carbs + ingredient.nutrition.carbs,
+        fats: totals.fats + ingredient.nutrition.fats,
+        calories: totals.calories + ingredient.nutrition.calories,
+      }),
+      { weight: 0, protein: 0, carbs: 0, fats: 0, calories: 0 }
+    );
+    const differsFromEstimate =
+      activeIngredients.length === 0 ||
+      Math.abs(data.weight - Number(estimated.weight.toFixed(1))) > 0.05 ||
+      Math.abs(data.protein - Number(estimated.protein.toFixed(1))) > 0.05 ||
+      Math.abs(data.carbs - Number(estimated.carbs.toFixed(1))) > 0.05 ||
+      Math.abs(data.fats - Number(estimated.fats.toFixed(1))) > 0.05 ||
+      Math.abs(data.calories - Number(estimated.calories.toFixed(1))) > 0.05;
 
-    if (activeIngredients.length === 0) {
-      toast.error('At least one active ingredient is required to save.');
-      return;
-    }
+    const payloadIngredients = differsFromEstimate
+      ? [
+          {
+            id: 'manual-0',
+            name: data.foodName,
+            nutrition: {
+              weight: data.weight,
+              protein: data.protein,
+              carbs: data.carbs,
+              fats: data.fats,
+              calories: data.calories,
+            },
+          },
+        ]
+      : activeIngredients.map(({ id, name, nutrition }) => ({
+          id,
+          name,
+          nutrition,
+        }));
 
     setIsSaving(true);
 
@@ -106,15 +135,12 @@ const FoodUploadForm = () => {
         const result = await SaveFoodLogAction({
           foodName: data.foodName,
           mealType: data.mealType,
-          ingredients: activeIngredients.map(({ id, name, nutrition }) => ({
-            id,
-            name,
-            nutrition,
-          })),
+          ingredients: payloadIngredients,
         });
 
         if (!result.success) {
-          toast.error(result.message);
+          toast.error(result.message ?? 'Unable to save food log.');
+          return;
         }
 
         resetForm();
@@ -124,27 +150,6 @@ const FoodUploadForm = () => {
       }
     });
   }
-
-  // function addIngredient() {
-  //   const name = ingredientName.trim();
-  //   if (!name) {
-  //     setIngredientError('Enter an ingredient name first.');
-  //     return;
-  //   }
-
-  //   setIngredients((current) => [
-  //     ...current,
-  //     {
-  //       id: `manual-${nextIngredientId.current++}`,
-  //       name,
-  //       portion: 'Added manually',
-  //       nutrition: null,
-  //     },
-  //   ]);
-  //   setIngredientName('');
-  //   setIngredientError('');
-  //   setFeedback('');
-  // }
 
   function updateEstimatedNutrition(nextIngredients: Ingredient[]) {
     const estimated = nextIngredients.reduce(
@@ -227,12 +232,9 @@ const FoodUploadForm = () => {
     setImageFile(null);
     setImagePreviewUrl(null);
     setIngredients([]);
-    // setIngredientName('');
-    // setIngredientError('');
     setAnalysisStatus('idle');
     setImageError('');
     setFeedback('');
-    nextIngredientId.current = 0;
     form.reset(EMPTY_FORM_VALUES);
     if (imageInputRef.current) imageInputRef.current.value = '';
   }
@@ -265,14 +267,11 @@ const FoodUploadForm = () => {
   function resetForm() {
     form.reset(EMPTY_FORM_VALUES);
     setIngredients([]);
-    // setIngredientName('');
-    // setIngredientError('');
     setImageFile(null);
     setImagePreviewUrl(null);
     setImageError('');
     setAnalysisStatus('idle');
     setFeedback('');
-    nextIngredientId.current = 0;
     if (imageInputRef.current) imageInputRef.current.value = '';
   }
 
@@ -426,59 +425,12 @@ const FoodUploadForm = () => {
             ) : (
               <p className="text-sm text-muted-foreground">
                 {analysisStatus === 'idle'
-                  ? 'Upload a meal photo to identify its ingredients.'
+                  ? 'Upload a meal photo to identify its ingredients, or fill in the form below manually.'
                   : analysisStatus === 'analyzing'
                     ? 'Looking for ingredients…'
-                    : 'No ingredients left. Add one below if needed.'}
+                    : 'No ingredients detected. You can enter nutrition details below.'}
               </p>
             )}
-
-            {/* <div className="space-y-2">
-              <FieldLabel htmlFor="new-ingredient">
-                Add an ingredient
-              </FieldLabel>
-              <div className="flex gap-2">
-                <Input
-                  id="new-ingredient"
-                  value={ingredientName}
-                  disabled={analysisStatus === 'analyzing'}
-                  onChange={(event) => {
-                    setIngredientName(event.currentTarget.value);
-                    setIngredientError('');
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault();
-                      addIngredient();
-                    }
-                  }}
-                  placeholder="e.g. Brown rice"
-                  aria-invalid={Boolean(ingredientError)}
-                  aria-describedby={
-                    ingredientError ? 'ingredient-error' : undefined
-                  }
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  aria-label="Add ingredient"
-                  disabled={analysisStatus === 'analyzing'}
-                  onClick={addIngredient}
-                >
-                  <PlusCircleIcon aria-hidden="true" />
-                </Button>
-              </div>
-              {ingredientError && (
-                <p
-                  id="ingredient-error"
-                  role="alert"
-                  className="text-sm text-destructive"
-                >
-                  {ingredientError}
-                </p>
-              )}
-            </div> */}
           </section>
         </div>
 

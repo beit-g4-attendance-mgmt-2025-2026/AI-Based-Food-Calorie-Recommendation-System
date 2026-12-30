@@ -1,80 +1,57 @@
 'use server';
 
+import { auth } from '@/auth';
+import { checkRateLimit } from '@/lib/ai/rateLimit';
+import { mergeIngredients } from '@/lib/utils/calories';
 import { groq } from '@ai-sdk/groq';
 import { generateText, Output } from 'ai';
 
-import { AnalyzeAiImageOutputSchema } from '@/schema/AnalyzeAiImageSchema';
-
 import AnalyzeAiImageSchema, {
-  type AnalyzeAiImageOutput,
+  AnalyzeAiImageOutputSchema,
 } from '@/schema/AnalyzeAiImageSchema';
 import { handleActionErrorResponse } from '../response';
 import validateBody from '../validateBody';
 
-function mergeIngredients(ingredients: AnalyzeAiImageOutput['ingredients']) {
-  const grouped = new Map<string, AnalyzeAiImageOutput['ingredients'][number]>();
-
-  for (const ingredient of ingredients) {
-    const name = ingredient.name.trim();
-    const key = name.toLowerCase();
-    const existing = grouped.get(key);
-
-    if (!existing) {
-      grouped.set(key, {
-        ...ingredient,
-        name,
-        nutrition: {
-          weight: Number(ingredient.nutrition.weight.toFixed(1)),
-          protein: Number(ingredient.nutrition.protein.toFixed(1)),
-          carbs: Number(ingredient.nutrition.carbs.toFixed(1)),
-          fats: Number(ingredient.nutrition.fats.toFixed(1)),
-          calories: Math.round(ingredient.nutrition.calories),
-        },
-        portion: `${Number(ingredient.nutrition.weight.toFixed(1))} g`,
-      });
-      continue;
-    }
-
-    const nutrition = {
-      weight: existing.nutrition.weight + ingredient.nutrition.weight,
-      protein: existing.nutrition.protein + ingredient.nutrition.protein,
-      carbs: existing.nutrition.carbs + ingredient.nutrition.carbs,
-      fats: existing.nutrition.fats + ingredient.nutrition.fats,
-      calories: existing.nutrition.calories + ingredient.nutrition.calories,
-    };
-
-    grouped.set(key, {
-      ...existing,
-      nutrition: {
-        weight: Number(nutrition.weight.toFixed(1)),
-        protein: Number(nutrition.protein.toFixed(1)),
-        carbs: Number(nutrition.carbs.toFixed(1)),
-        fats: Number(nutrition.fats.toFixed(1)),
-        calories: Math.round(nutrition.calories),
-      },
-      portion: `${Number(nutrition.weight.toFixed(1))} g`,
-    });
-  }
-
-  return Array.from(grouped.values());
-}
+const DATA_URL_PREFIX_REGEX = /^data:(image\/(?:jpeg|png|webp));base64$/;
 
 export async function AnalyzeAiImageAction(params: { image: string }) {
   try {
+    const session = await auth();
+
+    if (!session?.user?.id) {
+      return {
+        success: false,
+        message: 'User is not authenticated',
+      };
+    }
+
+    const rateLimit = checkRateLimit(`image:${session.user.id}`, 10, 60_000);
+
+    if (!rateLimit.allowed) {
+      return {
+        success: false,
+        message: `Too many image analyses. Try again in ${rateLimit.retryAfterSec}s.`,
+      };
+    }
+
     const validatedData = validateBody(params, AnalyzeAiImageSchema);
 
     const { image } = validatedData.data;
+    const commaIndex = image.indexOf(',');
+    const prefixMatch =
+      commaIndex > 0
+        ? image.slice(0, commaIndex).match(DATA_URL_PREFIX_REGEX)
+        : null;
+    const base64Data = commaIndex > 0 ? image.slice(commaIndex + 1) : '';
 
-    const match = image.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
-
-    if (!match) {
+    if (!prefixMatch || !base64Data) {
       return {
         success: false,
         message: 'Invalid image format.',
       };
     }
 
-    const [, mediaType, base64Data] = match;
+    const [, mediaType] = prefixMatch;
 
     const { output } = await generateText({
       model: groq('qwen/qwen3.8-27b'),

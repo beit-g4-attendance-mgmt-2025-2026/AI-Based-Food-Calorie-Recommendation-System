@@ -191,8 +191,7 @@ export function ProfileForm({ user }: { user?: CurrentUser }) {
                   <SelectTrigger
                     id="form-rhf-select-gender"
                     aria-invalid={fieldState.invalid}
-                    aria-labelledby="gender-label"
-                    className="min-w-30 bg-[#EAF3E9] uppercase cursor-pointerx"
+                    className="min-w-30 bg-[#EAF3E9] uppercase cursor-pointer"
                   >
                     <SelectValue placeholder="Select" />
                   </SelectTrigger>

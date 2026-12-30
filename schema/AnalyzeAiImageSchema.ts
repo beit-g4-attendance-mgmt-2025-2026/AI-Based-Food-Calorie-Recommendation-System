@@ -1,9 +1,12 @@
 import { z } from 'zod';
 
+export const MAX_BASE64_IMAGE_LENGTH = 7 * 1024 * 1024;
+
 const AnalyzeAiImageSchema = z.object({
   image: z
     .string()
     .min(1, 'Image is required')
+    .max(MAX_BASE64_IMAGE_LENGTH, 'Image must be smaller than 5 MB')
     .regex(/^data:image\/(jpeg|png|webp);base64,/, 'Invalid image format'),
 });
 
