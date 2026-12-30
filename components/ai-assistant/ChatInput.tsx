@@ -49,10 +49,11 @@ const ChatInput = ({ onSend, disabled = false }: ChatInputProps) => {
           type="submit"
           size="icon"
           variant={'outline'}
+          aria-label="Send message"
           disabled={!input.trim() || disabled}
           className="rounded-full bg-white text-black cursor-pointer"
         >
-          <ArrowUp className="size-5" />
+          <ArrowUp className="size-5" aria-hidden="true" />
         </Button>
       </div>
     </form>

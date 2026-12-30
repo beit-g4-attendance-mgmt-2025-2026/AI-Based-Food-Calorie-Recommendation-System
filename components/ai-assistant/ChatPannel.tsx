@@ -32,6 +32,9 @@ const ChatPanel = ({ storageKey }: ChatPanelProps) => {
     () =>
       new DefaultChatTransport({
         api: '/api/chat',
+        body: () => ({
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        }),
       }),
     []
   );
@@ -62,7 +65,10 @@ const ChatPanel = ({ storageKey }: ChatPanelProps) => {
 
         const parsedMessages: unknown = JSON.parse(storedMessages);
 
-        if (!Array.isArray(parsedMessages) || !parsedMessages.every(isStoredMessage)) {
+        if (
+          !Array.isArray(parsedMessages) ||
+          !parsedMessages.every(isStoredMessage)
+        ) {
           throw new Error('Invalid temporary chat data');
         }
 

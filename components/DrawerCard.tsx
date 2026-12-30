@@ -51,13 +51,14 @@ export function DrawerCard({ userId }: DrawerCardProps) {
         <Button
           size="icon"
           variant={'outline'}
+          aria-label="Open AI nutrition assistant"
           className="fixed bottom-6 right-6 z-50 size-14 rounded-full shadow-lg cursor-pointer bg-[#56da2b] text-white font-semibold hover:bg-[#a1ee87]"
         >
-          <MessageCircle className="size-6" />
+          <MessageCircle className="size-6" aria-hidden="true" />
         </Button>
       </DrawerTrigger>
 
-      <DrawerContent forceMount className="h-[90dvh]">
+      <DrawerContent className="h-[90dvh]">
         <DrawerHeader>
           <DrawerTitle>AI Assistant</DrawerTitle>
           <DrawerDescription>

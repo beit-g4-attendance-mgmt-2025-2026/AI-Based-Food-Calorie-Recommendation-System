@@ -103,6 +103,7 @@ model FoodLog {
   user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   foods Food[]
 
+  @@index([userId, createdAt])
   @@map("food_logs")
 }
 
