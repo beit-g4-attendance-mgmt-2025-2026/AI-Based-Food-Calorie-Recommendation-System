@@ -5,6 +5,10 @@ import type {
   WeightGoal,
 } from '@/app/generated/prisma/enums';
 import { formatDateKey } from '@/lib/utils';
+import {
+  calculateMacroGoals,
+  DAILY_WATER_TARGET_ML,
+} from '@/lib/utils/calories';
 
 export type NutritionUserProfile = {
   age: number | null;
@@ -16,11 +20,18 @@ export type NutritionUserProfile = {
   dailyGoal: number | null;
 };
 
+export type NutritionFoodItem = {
+  protein: number;
+  carbs: number;
+  fats: number;
+};
+
 export type NutritionFoodLog = {
   name: string;
   mealType: MealType;
   totalCal: number;
   createdAt: Date;
+  foods?: NutritionFoodItem[];
 };
 
 type BuildNutritionContextInput = {
@@ -28,6 +39,7 @@ type BuildNutritionContextInput = {
   foodLogs: NutritionFoodLog[];
   monthlyCalories: number;
   monthlyMealCount: number;
+  todayWaterMl?: number;
   timeZone: string;
   todayKey: string;
   monthKey: string;
@@ -35,12 +47,39 @@ type BuildNutritionContextInput = {
   startOfTomorrow: Date;
 };
 
+const round1 = (value: number) => Math.round(value * 10) / 10;
+
+function sumMacros(foods: NutritionFoodItem[] = []) {
+  const totals = foods.reduce(
+    (acc, food) => ({
+      protein: acc.protein + food.protein,
+      carbs: acc.carbs + food.carbs,
+      fats: acc.fats + food.fats,
+    }),
+    { protein: 0, carbs: 0, fats: 0 }
+  );
+
+  return {
+    protein: round1(totals.protein),
+    carbs: round1(totals.carbs),
+    fats: round1(totals.fats),
+  };
+}
+
+function formatMacroLine(label: string, consumed: number, goal: number | null) {
+  if (goal === null) return `- ${label}: ${consumed} g`;
+
+  const remaining = round1(Math.max(goal - consumed, 0));
+  return `- ${label}: ${consumed} g / ${goal} g goal (${remaining} g remaining)`;
+}
+
 /** Build the server-owned nutrition context block injected into the chat system prompt. */
 export function buildNutritionContext({
   user,
   foodLogs,
   monthlyCalories,
   monthlyMealCount,
+  todayWaterMl = 0,
   timeZone,
   todayKey,
   monthKey,
@@ -55,21 +94,38 @@ export function buildNutritionContext({
     (total, foodLog) => total + foodLog.totalCal,
     0
   );
+  const todayMacros = sumMacros(
+    todayLogs.flatMap((foodLog) => foodLog.foods ?? [])
+  );
   const dailyGoal =
     user.dailyGoal != null && user.dailyGoal > 0 ? user.dailyGoal : null;
   const remainingCalories =
     dailyGoal !== null ? Math.max(dailyGoal - todayCalories, 0) : null;
   const caloriesOverGoal =
     dailyGoal !== null ? Math.max(todayCalories - dailyGoal, 0) : null;
+  const macroGoals = dailyGoal !== null ? calculateMacroGoals(dailyGoal) : null;
+  const waterRemainingMl = Math.max(DAILY_WATER_TARGET_ML - todayWaterMl, 0);
 
   const todayMeals = todayLogs
-    .map((foodLog) =>
-      JSON.stringify({
+    .map((foodLog) => {
+      if (!foodLog.foods?.length) {
+        return JSON.stringify({
+          meal: foodLog.name,
+          mealType: foodLog.mealType,
+          calories: foodLog.totalCal,
+        });
+      }
+
+      const mealMacros = sumMacros(foodLog.foods);
+      return JSON.stringify({
         meal: foodLog.name,
         mealType: foodLog.mealType,
         calories: foodLog.totalCal,
-      })
-    )
+        proteinG: mealMacros.protein,
+        carbsG: mealMacros.carbs,
+        fatsG: mealMacros.fats,
+      });
+    })
     .join('\n');
 
   const mealHistory = foodLogs
@@ -99,6 +155,10 @@ export function buildNutritionContext({
         - Calories consumed: ${todayCalories} kcal
         - Calories remaining: ${remainingCalories !== null ? `${remainingCalories} kcal` : 'not provided'}
         - Calories over goal: ${caloriesOverGoal !== null ? `${caloriesOverGoal} kcal` : 'not provided'}
+        ${formatMacroLine('Protein', todayMacros.protein, macroGoals?.protein ?? null)}
+        ${formatMacroLine('Carbs', todayMacros.carbs, macroGoals?.carbs ?? null)}
+        ${formatMacroLine('Fats', todayMacros.fats, macroGoals?.fats ?? null)}
+        - Water intake: ${todayWaterMl} ml / ${DAILY_WATER_TARGET_ML} ml target (${waterRemainingMl} ml remaining)
         - Meals:
         ${todayMeals || '  - No food logged today'}
 

@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import type { WeeklyNutritionDay } from '@/lib/actions/GetWeeklyNutrition.action';
 import { UpdateDailyGoalAction } from '@/lib/actions/UpdateDailyGoal.action';
 import { AddWaterLogAction } from '@/lib/actions/WaterLog.action';
+import { calculateMacroGoals } from '@/lib/utils/calories';
 import DailySummary from './DailySummary';
 import HydrationCard from './HydrationCard';
 import MacroSummary from './MacroSummary';
@@ -40,11 +41,7 @@ const Dashboard = ({
   const [isSavingGoal, startGoalTransition] = useTransition();
   const [isSavingWater, startWaterTransition] = useTransition();
 
-  const macroGoals = {
-    protein: (dailyGoal * 0.3) / 4,
-    carbs: (dailyGoal * 0.4) / 4,
-    fats: (dailyGoal * 0.3) / 9,
-  };
+  const macroGoals = calculateMacroGoals(dailyGoal);
 
   function handleGoalChange(nextGoal: number) {
     const previousGoal = dailyGoal;

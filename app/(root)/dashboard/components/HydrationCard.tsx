@@ -1,5 +1,6 @@
 'use client';
 
+import { DAILY_WATER_TARGET_ML } from '@/lib/utils/calories';
 import { Droplet, Plus } from 'lucide-react';
 
 interface HydrationCardProps {
@@ -13,7 +14,7 @@ export default function HydrationCard({
   isSaving = false,
   onAddWater,
 }: HydrationCardProps) {
-  const target = 2500;
+  const target = DAILY_WATER_TARGET_ML;
   const progress = Math.min((waterIntake / target) * 100, 100);
 
   const bars = [35, 55, 90, 60, 48, 55];

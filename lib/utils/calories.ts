@@ -70,6 +70,16 @@ export function calculateDailyCaloriesGoal(
   return Math.max(1200, Math.round(tdee + adjustments[goal]));
 }
 
+export const DAILY_WATER_TARGET_ML = 2500;
+
+export function calculateMacroGoals(dailyGoal: number) {
+  return {
+    protein: Math.round((dailyGoal * 0.3) / 4),
+    carbs: Math.round((dailyGoal * 0.4) / 4),
+    fats: Math.round((dailyGoal * 0.3) / 9),
+  };
+}
+
 export function mergeIngredients(
   ingredients: AnalyzeAiImageOutput['ingredients']
 ) {

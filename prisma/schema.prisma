@@ -131,6 +131,7 @@ model WaterLog {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId, createdAt])
   @@map("water_logs")
 }
 

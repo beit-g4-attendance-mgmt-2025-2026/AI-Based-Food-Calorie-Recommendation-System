@@ -217,36 +217,54 @@ export async function POST(req: Request) {
       },
     };
 
-    const [user, monthlySummary, foodLogs] = await Promise.all([
-      prisma.user.findUnique({
-        where: { id: session.user.id },
-        select: {
-          age: true,
-          gender: true,
-          height: true,
-          weight: true,
-          activityLevel: true,
-          weightGoal: true,
-          dailyGoal: true,
-        },
-      }),
-      prisma.foodLog.aggregate({
-        where: monthFilter,
-        _sum: { totalCal: true },
-        _count: { _all: true },
-      }),
-      prisma.foodLog.findMany({
-        where: monthFilter,
-        orderBy: { createdAt: 'desc' },
-        take: 50,
-        select: {
-          name: true,
-          mealType: true,
-          totalCal: true,
-          createdAt: true,
-        },
-      }),
-    ]);
+    const [user, monthlySummary, foodLogs, todayWaterSummary] =
+      await Promise.all([
+        prisma.user.findUnique({
+          where: { id: session.user.id },
+          select: {
+            age: true,
+            gender: true,
+            height: true,
+            weight: true,
+            activityLevel: true,
+            weightGoal: true,
+            dailyGoal: true,
+          },
+        }),
+        prisma.foodLog.aggregate({
+          where: monthFilter,
+          _sum: { totalCal: true },
+          _count: { _all: true },
+        }),
+        prisma.foodLog.findMany({
+          where: monthFilter,
+          orderBy: { createdAt: 'desc' },
+          take: 50,
+          select: {
+            name: true,
+            mealType: true,
+            totalCal: true,
+            createdAt: true,
+            foods: {
+              select: {
+                protein: true,
+                carbs: true,
+                fats: true,
+              },
+            },
+          },
+        }),
+        prisma.waterLog.aggregate({
+          where: {
+            userId: session.user.id,
+            createdAt: {
+              gte: startOfToday,
+              lt: startOfTomorrow,
+            },
+          },
+          _sum: { amountMl: true },
+        }),
+      ]);
 
     if (!user) {
       return createErrorResponse('User profile not found', 404);
@@ -265,6 +283,7 @@ export async function POST(req: Request) {
       foodLogs,
       monthlyCalories: monthlySummary._sum.totalCal ?? 0,
       monthlyMealCount: monthlySummary._count._all,
+      todayWaterMl: todayWaterSummary._sum.amountMl ?? 0,
       timeZone,
       todayKey,
       monthKey,
@@ -292,7 +311,7 @@ export async function POST(req: Request) {
           laboratory results as a diagnosis. Encourage a qualified healthcare
           professional for personal medical concerns.
         - Use the server-owned nutrition context below for user-specific
-          profile, food, calorie, and remaining-goal questions.
+          profile, food, calorie, macro, hydration, and remaining-goal questions.
         - If the context does not contain the requested time range or value,
           say that the data is unavailable instead of guessing.
         - When suggesting how to reach a calorie goal, give practical general
