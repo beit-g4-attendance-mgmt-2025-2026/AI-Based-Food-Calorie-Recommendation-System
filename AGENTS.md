@@ -14,8 +14,8 @@ This is a Next.js 16 App Router application using React 19, TypeScript (strict),
 - `app/generated/prisma/`: generated Prisma client. It is gitignored. Import the shared client from `@/lib/prisma`. Do not construct another `PrismaClient`.
 - `public/`: static images and other public assets.
 - `auth.ts`: Auth.js config. Prisma adapter, JWT sessions, GitHub and Google providers. Import `{ auth }` for server session checks and `{ signIn, signOut }` for actions.
-- `proxy.ts`: Next.js 16 request interception entry (the replacement for `middleware.ts`). It re-exports `auth` and does not gate routes or require a session. Do not add `middleware.ts`.
-- Tests are not configured. There is no test script. Add tests in `tests/` or as colocated `*.test.ts(x)` when introducing a runner, and document the command in the same change.
+- `proxy.ts`: Next.js 16 request interception entry (the replacement for `middleware.ts`). It checks the Auth.js JWT session and redirects unauthenticated page requests to `/login` (or returns `401` for `/api/*`) without querying Postgres. Do not add `middleware.ts`.
+- Tests use Node's built-in test runner via `tsx` (`pnpm test` runs `tests/*.test.ts`). Add unit tests in `tests/` or as colocated `*.test.ts(x)`.
 
 Food logs, water logs, and recommendations exist in the schema and in `lib/swagger.ts`. They do not have route handlers yet. Document a path in Swagger only after its handler exists.
 
@@ -26,6 +26,7 @@ Use pnpm and the committed `pnpm-lock.yaml`:
 ```bash
 pnpm dev       # Local server at http://localhost:3000
 pnpm lint      # ESLint (eslint.config.mjs: Next.js core-web-vitals and TypeScript)
+pnpm test      # Run tests in tests/*.test.ts via tsx
 pnpm build     # Production build
 pnpm start     # Serve the production build
 pnpm commit    # Conventional commit via cz-git (commitizen)
@@ -44,7 +45,8 @@ Format with the repo Prettier config (`pnpm prettier --write <file>`). Lint one 
 
 Set database and OAuth variables in `.env` before running auth or Prisma-backed code. Names in use:
 
-- `DATABASE_URL` (Prisma config and `lib/prisma.ts`)
+- `DATABASE_URL` (`lib/prisma.ts`)
+- `DATABASE_URL_UNPOOLED` (`prisma.config.ts` for Prisma CLI / migrations)
 - `AUTH_SECRET`
 - `AUTH_GITHUB_ID`
 - `AUTH_GITHUB_SECRET`
@@ -59,9 +61,9 @@ Use TypeScript with strict typing and the `@/*` alias (`tsconfig.json` maps it t
 
 Name React components in PascalCase (`UserProfile.tsx`), utility modules in camelCase (`fetchHandler.ts`), and App Router files with Next.js names (`route.ts`, `page.tsx`, `layout.tsx`). Export route handlers as `GET`, `POST`, `PATCH`, and `DELETE`.
 
-Reuse `cn`, `lib/response.ts` (`handleSuccessResponse`, `handleErrorResponse`), `lib/validateBody.ts`, and `components/ui/` instead of duplicating them. Success responses are `{ data, success }`. Error responses are `{ message, success, details, status }`.
+Reuse `cn`, `lib/response.ts` (`handleErrorResponse`, `handleActionErrorResponse`), `lib/validateBody.ts`, and `components/ui/` instead of duplicating them. Error responses are `{ message, success, details, status }`.
 
-Use Prisma enum values as declared (`male`, `sedentary`, `breakfast`). Keep the snake_case `@map` column names in `schema.prisma`. `lib/fetchHandler.ts` returns parsed JSON on success and a `NextResponse` on many failures; do not treat those as one return type until that is unified.
+Use Prisma enum values as declared (`male`, `sedentary`, `breakfast`). Keep the snake_case `@map` column names in `schema.prisma`.
 
 Remote images are allowlisted in `next.config.ts` for GitHub and Google avatars. Run `pnpm lint` before submitting changes.
 
