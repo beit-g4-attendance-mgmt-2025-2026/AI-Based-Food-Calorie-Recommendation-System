@@ -1,28 +1,39 @@
 'use client';
 
-import { TrendingUp } from 'lucide-react';
+import { TrendingDown, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 
 interface DailySummaryProps {
   dailyGoal: number;
   calories: number;
+  yesterdayCalories: number | null;
+  isSavingGoal?: boolean;
   onGoalChange: (goal: number) => void;
 }
 
 export default function DailySummary({
   dailyGoal,
   calories,
+  yesterdayCalories,
+  isSavingGoal = false,
   onGoalChange,
 }: DailySummaryProps) {
   const [showGoalInput, setShowGoalInput] = useState(false);
   const [newGoal, setNewGoal] = useState(String(dailyGoal));
 
-  const progress = Math.min((calories / dailyGoal) * 100, 100);
+  const progress =
+    dailyGoal > 0
+      ? Math.min(Math.max((calories / dailyGoal) * 100, 0), 100)
+      : 0;
+  const deltaPercent =
+    yesterdayCalories !== null && yesterdayCalories > 0
+      ? Math.round(((calories - yesterdayCalories) / yesterdayCalories) * 100)
+      : null;
 
   function handleGoalSave() {
-    const value = Number(newGoal);
+    const value = Math.round(Number(newGoal));
 
-    if (Number.isFinite(value) && value > 0) {
+    if (Number.isFinite(value) && value >= 1200 && value <= 10000) {
       onGoalChange(value);
       setShowGoalInput(false);
     }
@@ -38,13 +49,12 @@ export default function DailySummary({
           </p>
         </div>
 
-        <span className="rounded-full bg-[#EAF3E9] px-4 py-2 font-bold text-xs  text-[#56da2b]">
+        <span className="rounded-full bg-[#EAF3E9] px-4 py-2 font-bold text-xs text-[#56da2b]">
           Today
         </span>
       </div>
 
       <div className="flex flex-col items-center gap-8 sm:flex-row sm:justify-around">
-        {/* Calorie Circle */}
         <div
           className="relative flex size-44 shrink-0 items-center justify-center rounded-full"
           style={{
@@ -59,7 +69,6 @@ export default function DailySummary({
           </div>
         </div>
 
-        {/* Goal Details */}
         <div className="w-full max-w-xs space-y-5">
           <div>
             <div className="mb-2 flex justify-between text-sm">
@@ -78,35 +87,55 @@ export default function DailySummary({
           </div>
 
           <div className="flex items-center gap-2 text-sm">
-            <TrendingUp size={19} className="text-[#56da2b]" />
-            <span className="font-semibold text-[#56da2b]">+2%</span>
-            <span className="text-gray-500">from yesterday</span>
+            {deltaPercent !== null ? (
+              <>
+                {deltaPercent >= 0 ? (
+                  <TrendingUp size={19} className="text-[#56da2b]" />
+                ) : (
+                  <TrendingDown size={19} className="text-amber-500" />
+                )}
+                <span className="font-semibold text-[#56da2b]">
+                  {deltaPercent >= 0 ? `+${deltaPercent}%` : `${deltaPercent}%`}
+                </span>
+                <span className="text-gray-500">from yesterday</span>
+              </>
+            ) : (
+              <span className="text-gray-500">
+                No calories logged yesterday
+              </span>
+            )}
           </div>
 
           {showGoalInput && (
             <div className="flex gap-2">
               <input
                 type="number"
-                min="1"
+                min="1200"
+                max="10000"
+                aria-label="Daily calorie goal"
                 value={newGoal}
                 onChange={(e) => setNewGoal(e.target.value)}
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-[#EAF3E9]"
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-[#56da2b]"
               />
               <button
+                type="button"
+                disabled={isSavingGoal}
                 onClick={handleGoalSave}
-                className="rounded-lg bg-[#56da2b] px-4 text-sm font-medium text-white"
+                className="rounded-lg bg-[#56da2b] px-4 text-sm font-medium text-white disabled:opacity-50"
               >
-                Save
+                {isSavingGoal ? 'Saving…' : 'Save'}
               </button>
             </div>
           )}
 
           <button
+            type="button"
+            disabled={isSavingGoal}
             onClick={() => {
               setNewGoal(String(dailyGoal));
               setShowGoalInput(!showGoalInput);
             }}
-            className="w-full rounded-full border border-[#56da2b] px-5 py-3 text-sm font-semibold text-[#56da2b] transition hover:bg-[#56da2b] hover:text-white cursor-pointer"
+            className="w-full rounded-full border border-[#56da2b] px-5 py-3 text-sm font-semibold text-[#56da2b] transition hover:bg-[#56da2b] hover:text-white cursor-pointer disabled:opacity-50"
           >
             Adjust Daily Goal
           </button>

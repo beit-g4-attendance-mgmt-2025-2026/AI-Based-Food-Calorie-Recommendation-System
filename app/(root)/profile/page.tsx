@@ -1,9 +1,11 @@
 import { BmiChart } from '@/components/BmiChart';
 import { ProfileForm } from '@/components/ProfileForm';
 import { MatricIcon } from '@/components/icons/MatricIcon';
+import { UserIcon } from '@/components/icons/UserIcon';
 import { Progress } from '@/components/ui/progress';
 import GetFoodAction from '@/lib/actions/GetFood.action';
 import GetUserAction from '@/lib/actions/user.action';
+import { isProfileComplete } from '@/lib/profile';
 import ROUTES from '@/routes';
 import { GoalIcon } from 'lucide-react';
 import Image from 'next/image';
@@ -19,6 +21,10 @@ const page = async () => {
     redirect(ROUTES.LOGIN);
   }
 
+  if (!isProfileComplete(data.user)) {
+    redirect('/onboarding');
+  }
+
   const consumedCalories = foodResult.data?.consumed.calories ?? 0;
   const dailyGoal = data.user.dailyGoal ?? 0;
 
@@ -26,14 +32,18 @@ const page = async () => {
     <div className="min-h-screen max-w-full mx-auto px-4 py-8 sm:px-6 lg:px-8">
       <div>
         <div className="flex items-center gap-4 ">
-          <div className="relative size-20 overflow-hidden rounded-full border-2 border-border bg-muted">
-            <Image
-              src={data?.user?.image || '/default-avatar.png'}
-              alt="Profile picture"
-              fill
-              sizes="96px"
-              className="object-cover"
-            />
+          <div className="relative flex size-20 items-center justify-center overflow-hidden rounded-full border-2 border-border bg-muted">
+            {data.user.image ? (
+              <Image
+                src={data.user.image}
+                alt="Profile picture"
+                fill
+                sizes="96px"
+                className="object-cover"
+              />
+            ) : (
+              <UserIcon />
+            )}
           </div>
           <div>
             <h1 className="text-2xl font-black">{data.user.name}</h1>

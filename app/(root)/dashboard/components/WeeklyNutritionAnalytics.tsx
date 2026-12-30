@@ -14,14 +14,22 @@ import type { WeeklyNutritionDay } from '@/lib/actions/GetWeeklyNutrition.action
 
 type WeeklyNutritionAnalyticsProps = {
   days: WeeklyNutritionDay[];
+  elapsedDays: number;
 };
 
 export default function WeeklyNutritionAnalytics({
   days,
+  elapsedDays,
 }: WeeklyNutritionAnalyticsProps) {
-  const averageCalories = Math.round(
-    days.reduce((total, day) => total + day.calories, 0) / days.length
-  );
+  const divisor = Math.min(Math.max(elapsedDays, 1), days.length || 1);
+  const averageCalories =
+    days.length > 0
+      ? Math.round(
+          days
+            .slice(0, divisor)
+            .reduce((total, day) => total + day.calories, 0) / divisor
+        )
+      : 0;
 
   return (
     <section className="rounded-3xl bg-white p-6 shadow-sm lg:p-8">

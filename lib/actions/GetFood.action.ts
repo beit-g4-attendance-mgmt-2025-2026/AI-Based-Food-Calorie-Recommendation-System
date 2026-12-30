@@ -3,6 +3,8 @@
 import GetUserAction from '@/lib/actions/user.action';
 import prisma from '@/lib/prisma';
 import { handleActionErrorResponse } from '@/lib/response';
+import { getZonedDateRanges, resolveTimeZone } from '@/lib/utils';
+import { cookies } from 'next/headers';
 import { cache } from 'react';
 
 type GetFoodResult = {
@@ -48,11 +50,11 @@ const GetFoodAction = cache(async (): Promise<GetFoodResult> => {
       };
     }
 
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-
-    const startOfTomorrow = new Date(startOfToday);
-    startOfTomorrow.setDate(startOfTomorrow.getDate() + 1);
+    const timeZone = resolveTimeZone((await cookies()).get('tz')?.value);
+    const { startOfToday, startOfTomorrow } = getZonedDateRanges(
+      new Date(),
+      timeZone
+    );
 
     const foodLogs = await prisma.foodLog.findMany({
       where: {

@@ -17,7 +17,6 @@ import { usePathname } from 'next/navigation';
 import { GridIcon } from './icons/GridIcon';
 import { ClipboardIcon } from './icons/LogIcon';
 import { UserIcon } from './icons/UserIcon';
-import { WaterIcon } from './icons/WaterIcon';
 
 const NavLinks = [
   {
@@ -26,14 +25,9 @@ const NavLinks = [
     icon: GridIcon,
   },
   {
-    title: 'Food Log',
-    url: ROUTES.FOOD_LOG,
+    title: 'Log Food',
+    url: ROUTES.LOG_FOOD,
     icon: ClipboardIcon,
-  },
-  {
-    title: 'Water Tracking',
-    url: ROUTES.WATER_LOG,
-    icon: WaterIcon,
   },
   {
     title: 'Profile',

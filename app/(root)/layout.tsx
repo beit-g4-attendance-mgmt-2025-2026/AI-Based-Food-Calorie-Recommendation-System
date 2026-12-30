@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { DrawerCard } from '@/components/DrawerCard';
 import Navbar from '@/components/Navbar';
+import { TimezoneCookieSync } from '@/components/TimezoneCookieSync';
 import { ReactNode } from 'react';
 
 const layout = async ({ children }: { children: ReactNode }) => {
@@ -8,6 +9,7 @@ const layout = async ({ children }: { children: ReactNode }) => {
 
   return (
     <>
+      <TimezoneCookieSync />
       <Navbar />
       <div className="">
         <div className="">{children}</div>

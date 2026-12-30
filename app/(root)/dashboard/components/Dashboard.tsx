@@ -1,12 +1,15 @@
 'use client';
-import { useState } from 'react';
+
+import { useState, useTransition } from 'react';
+import { toast } from 'sonner';
+
+import type { WeeklyNutritionDay } from '@/lib/actions/GetWeeklyNutrition.action';
+import { UpdateDailyGoalAction } from '@/lib/actions/UpdateDailyGoal.action';
+import { AddWaterLogAction } from '@/lib/actions/WaterLog.action';
 import DailySummary from './DailySummary';
 import HydrationCard from './HydrationCard';
 import MacroSummary from './MacroSummary';
-import WeightTrendChart from './WeightTrendChart';
 import WeeklyNutritionAnalytics from './WeeklyNutritionAnalytics';
-
-import type { WeeklyNutritionDay } from '@/lib/actions/GetWeeklyNutrition.action';
 
 type MacroTotals = {
   calories: number;
@@ -19,21 +22,60 @@ type DashboardProps = {
   dailyGoal: number;
   consumed: MacroTotals;
   weeklyNutrition: WeeklyNutritionDay[];
+  weeklyElapsedDays: number;
+  yesterdayCalories: number;
+  initialWaterIntake: number;
 };
 
 const Dashboard = ({
   dailyGoal: initialDailyGoal,
   consumed,
   weeklyNutrition,
+  weeklyElapsedDays,
+  yesterdayCalories,
+  initialWaterIntake,
 }: DashboardProps) => {
   const [dailyGoal, setDailyGoal] = useState(initialDailyGoal);
-  const [waterIntake, setWaterIntake] = useState(1750);
+  const [waterIntake, setWaterIntake] = useState(initialWaterIntake);
+  const [isSavingGoal, startGoalTransition] = useTransition();
+  const [isSavingWater, startWaterTransition] = useTransition();
 
   const macroGoals = {
     protein: (dailyGoal * 0.3) / 4,
     carbs: (dailyGoal * 0.4) / 4,
     fats: (dailyGoal * 0.3) / 9,
   };
+
+  function handleGoalChange(nextGoal: number) {
+    const previousGoal = dailyGoal;
+    setDailyGoal(nextGoal);
+
+    startGoalTransition(async () => {
+      const result = await UpdateDailyGoalAction(nextGoal);
+
+      if (!result.success) {
+        setDailyGoal(previousGoal);
+        toast.error(result.message ?? 'Unable to update daily goal.');
+        return;
+      }
+
+      toast.success('Daily calorie goal updated.');
+    });
+  }
+
+  function handleAddWater() {
+    const previousWater = waterIntake;
+    setWaterIntake((prev) => prev + 250);
+
+    startWaterTransition(async () => {
+      const result = await AddWaterLogAction(250);
+
+      if (!result.success) {
+        setWaterIntake(previousWater);
+        toast.error(result.message ?? 'Unable to log water intake.');
+      }
+    });
+  }
 
   return (
     <main className="min-h-screen max-w-full mx-auto px-4 py-8 sm:px-6 lg:px-8">
@@ -52,7 +94,9 @@ const Dashboard = ({
             <DailySummary
               dailyGoal={dailyGoal}
               calories={consumed.calories}
-              onGoalChange={setDailyGoal}
+              yesterdayCalories={yesterdayCalories}
+              isSavingGoal={isSavingGoal}
+              onGoalChange={handleGoalChange}
             />
           </div>
 
@@ -61,16 +105,17 @@ const Dashboard = ({
           </div>
         </section>
 
-        <WeeklyNutritionAnalytics days={weeklyNutrition} />
+        <WeeklyNutritionAnalytics
+          days={weeklyNutrition}
+          elapsedDays={weeklyElapsedDays}
+        />
 
-        {/* Hydration,  and Weight */}
         <section className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           <HydrationCard
             waterIntake={waterIntake}
-            onAddWater={() => setWaterIntake((prev) => prev + 250)}
+            isSaving={isSavingWater}
+            onAddWater={handleAddWater}
           />
-
-          <WeightTrendChart />
         </section>
       </div>
     </main>

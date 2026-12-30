@@ -3,6 +3,12 @@
 import GetUserAction from '@/lib/actions/user.action';
 import prisma from '@/lib/prisma';
 import { handleActionErrorResponse } from '@/lib/response';
+import {
+  formatDateKey,
+  getZonedCurrentWeek,
+  resolveTimeZone,
+} from '@/lib/utils';
+import { cookies } from 'next/headers';
 import { cache } from 'react';
 
 export type WeeklyNutritionDay = {
@@ -17,6 +23,8 @@ export type WeeklyNutritionDay = {
 
 export type WeeklyNutritionData = {
   days: WeeklyNutritionDay[];
+  elapsedDays: number;
+  yesterdayCalories: number;
 };
 
 type GetWeeklyNutritionResult = {
@@ -25,14 +33,6 @@ type GetWeeklyNutritionResult = {
   message?: string;
   details?: object | null;
 };
-
-function formatDateKey(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-
-  return `${year}-${month}-${day}`;
-}
 
 const GetWeeklyNutritionAction = cache(
   async (): Promise<GetWeeklyNutritionResult> => {
@@ -47,35 +47,31 @@ const GetWeeklyNutritionAction = cache(
         };
       }
 
-      const startDate = new Date();
-      startDate.setHours(0, 0, 0, 0);
-      startDate.setDate(startDate.getDate() - 6);
+      const timeZone = resolveTimeZone((await cookies()).get('tz')?.value);
+      const {
+        queryStartDate,
+        endDate,
+        yesterdayKey,
+        elapsedDays,
+        days: weekDays,
+      } = getZonedCurrentWeek(new Date(), timeZone);
 
-      const endDate = new Date();
-      endDate.setHours(0, 0, 0, 0);
-      endDate.setDate(endDate.getDate() + 1);
-
-      const days = Array.from({ length: 7 }, (_, index) => {
-        const date = new Date(startDate);
-        date.setDate(startDate.getDate() + index);
-
-        return {
-          date: formatDateKey(date),
-          label: date.toLocaleDateString('en-US', { weekday: 'short' }),
-          calories: 0,
-          protein: 0,
-          carbs: 0,
-          fats: 0,
-          goal: currentUser.data!.user.dailyGoal ?? 0,
-        };
-      });
+      const days = weekDays.map(({ date, label }) => ({
+        date,
+        label,
+        calories: 0,
+        protein: 0,
+        carbs: 0,
+        fats: 0,
+        goal: currentUser.data!.user.dailyGoal ?? 0,
+      }));
 
       const dayByDate = new Map(days.map((day) => [day.date, day]));
       const foodLogs = await prisma.foodLog.findMany({
         where: {
           userId: currentUser.data.user.id,
           createdAt: {
-            gte: startDate,
+            gte: queryStartDate,
             lt: endDate,
           },
         },
@@ -92,12 +88,19 @@ const GetWeeklyNutritionAction = cache(
         },
       });
 
-      for (const foodLog of foodLogs) {
-        const day = dayByDate.get(formatDateKey(foodLog.createdAt));
+      let yesterdayCalories = 0;
 
-        if (!day) continue;
+      for (const foodLog of foodLogs) {
+        const key = formatDateKey(foodLog.createdAt, timeZone);
+        const day = dayByDate.get(key);
 
         for (const food of foodLog.foods) {
+          if (key === yesterdayKey) {
+            yesterdayCalories += food.calories;
+          }
+
+          if (!day) continue;
+
           day.calories += food.calories;
           day.protein += food.protein;
           day.carbs += food.carbs;
@@ -115,6 +118,8 @@ const GetWeeklyNutritionAction = cache(
             carbs: Number(day.carbs.toFixed(1)),
             fats: Number(day.fats.toFixed(1)),
           })),
+          elapsedDays,
+          yesterdayCalories: Math.round(yesterdayCalories),
         },
       };
     } catch (error) {

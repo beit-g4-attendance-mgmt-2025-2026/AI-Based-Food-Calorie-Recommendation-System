@@ -4,11 +4,13 @@ import { Droplet, Plus } from 'lucide-react';
 
 interface HydrationCardProps {
   waterIntake: number;
+  isSaving?: boolean;
   onAddWater: () => void;
 }
 
 export default function HydrationCard({
   waterIntake,
+  isSaving = false,
   onAddWater,
 }: HydrationCardProps) {
   const target = 2500;
@@ -56,8 +58,11 @@ export default function HydrationCard({
         </div>
 
         <button
+          type="button"
+          disabled={isSaving}
+          aria-label="Add 250ml of water"
           onClick={onAddWater}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-cyan-600 py-3 text-sm font-semibold text-white transition hover:bg-cyan-700"
+          className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-cyan-600 py-3 text-sm font-semibold text-white transition hover:bg-cyan-700 disabled:opacity-50 cursor-pointer"
         >
           <Plus size={17} />
           250ml

@@ -36,7 +36,10 @@ export default function MacroSummary({ consumed, goals }: MacroSummaryProps) {
       <h2 className="font-semibold text-gray-800">Macros</h2>
 
       {macros.map((macro) => {
-        const progress = (macro.consumed / macro.goal) * 100;
+        const progress =
+          macro.goal > 0
+            ? Math.min(Math.max((macro.consumed / macro.goal) * 100, 0), 100)
+            : 0;
 
         return (
           <div key={macro.name}>
