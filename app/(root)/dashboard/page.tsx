@@ -1,21 +1,30 @@
 import GetFoodAction from '@/lib/actions/GetFood.action';
+import GetFoodLogsAction from '@/lib/actions/GetFoodLogs.action';
 import GetWeeklyNutritionAction from '@/lib/actions/GetWeeklyNutrition.action';
 import { GetWaterAction } from '@/lib/actions/WaterLog.action';
 import GetUserAction from '@/lib/actions/user.action';
+import { cookies } from 'next/headers';
 
 import { isProfileComplete } from '@/lib/profile';
+import { formatFoodLogDateTime, resolveTimeZone } from '@/lib/utils';
 import ROUTES from '@/routes';
 import { redirect } from 'next/navigation';
 import Dashboard from './components/Dashboard';
 
 export default async function DashboardPage() {
-  const [{ data }, foodResult, weeklyNutritionResult, waterResult] =
-    await Promise.all([
-      GetUserAction(),
-      GetFoodAction(),
-      GetWeeklyNutritionAction(),
-      GetWaterAction(),
-    ]);
+  const [
+    { data },
+    foodResult,
+    weeklyNutritionResult,
+    waterResult,
+    recentLogsResult,
+  ] = await Promise.all([
+    GetUserAction(),
+    GetFoodAction(),
+    GetWeeklyNutritionAction(),
+    GetWaterAction(),
+    GetFoodLogsAction(3),
+  ]);
 
   if (!data?.user) {
     redirect(ROUTES.LOGIN);
@@ -35,6 +44,12 @@ export default async function DashboardPage() {
     );
   }
 
+  const timeZone = resolveTimeZone((await cookies()).get('tz')?.value);
+  const recentFoodLogs = (recentLogsResult.data?.foodLogs ?? []).map((log) => ({
+    ...log,
+    formattedDateTime: formatFoodLogDateTime(new Date(log.createdAt), timeZone),
+  }));
+
   return (
     <Dashboard
       dailyGoal={data.user.dailyGoal ?? 2000}
@@ -44,6 +59,12 @@ export default async function DashboardPage() {
       yesterdayCalories={weeklyNutritionResult.data.yesterdayCalories}
       initialWaterIntake={waterResult.data?.totalMl ?? 0}
       initialWaterCount={waterResult.data?.entryCount ?? 0}
+      recentFoodLogs={recentFoodLogs}
+      recentLogsError={
+        recentLogsResult.success
+          ? undefined
+          : (recentLogsResult.message ?? 'Unable to load recent logs.')
+      }
     />
   );
 }

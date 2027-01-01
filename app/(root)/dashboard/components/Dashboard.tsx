@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import type { WeeklyNutritionDay } from '@/lib/actions/GetWeeklyNutrition.action';
+import type { FoodLogRecord } from '@/lib/actions/GetFoodLogs.action';
 import { UpdateDailyGoalAction } from '@/lib/actions/UpdateDailyGoal.action';
 import {
   AddWaterLogAction,
@@ -13,6 +14,7 @@ import { calculateMacroGoals } from '@/lib/utils/calories';
 import DailySummary from './DailySummary';
 import HydrationCard from './HydrationCard';
 import MacroSummary from './MacroSummary';
+import RecentLogs from './RecentLogs';
 import WeeklyNutritionAnalytics from './WeeklyNutritionAnalytics';
 
 type MacroTotals = {
@@ -30,6 +32,8 @@ type DashboardProps = {
   yesterdayCalories: number;
   initialWaterIntake: number;
   initialWaterCount: number;
+  recentFoodLogs: Array<FoodLogRecord & { formattedDateTime: string }>;
+  recentLogsError?: string;
 };
 
 const Dashboard = ({
@@ -40,6 +44,8 @@ const Dashboard = ({
   yesterdayCalories,
   initialWaterIntake,
   initialWaterCount,
+  recentFoodLogs,
+  recentLogsError,
 }: DashboardProps) => {
   const [dailyGoal, setDailyGoal] = useState(initialDailyGoal);
   const [waterIntake, setWaterIntake] = useState(initialWaterIntake);
@@ -143,6 +149,7 @@ const Dashboard = ({
           />
         </section>
       </div>
+      <RecentLogs logs={recentFoodLogs} errorMessage={recentLogsError} />
     </main>
   );
 };
