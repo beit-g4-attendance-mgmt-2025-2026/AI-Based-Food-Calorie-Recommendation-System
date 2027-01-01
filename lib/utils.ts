@@ -78,6 +78,15 @@ export function resolveTimeZone(timeZone?: string | null): string {
   }
 }
 
+/** Format log timestamps in the user's saved time zone with a stable locale. */
+export function formatFoodLogDateTime(date: Date, timeZone?: string | null) {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: resolveTimeZone(timeZone),
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
 /** Format a Date as YYYY-MM-DD in the given IANA time zone, or runtime local time when omitted. */
 export function formatDateKey(date: Date, timeZone?: string): string {
   const { year, month, day } = timeZone
