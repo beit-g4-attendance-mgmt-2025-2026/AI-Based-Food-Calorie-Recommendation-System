@@ -114,6 +114,30 @@ export function getZonedDateRanges(now: Date, timeZone: string) {
   };
 }
 
+/** Compute a selected calendar day's UTC boundaries in the given IANA time zone. */
+export function getZonedDateRangesForKey(dateKey: string, timeZone: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+    throw new Error('Date must use YYYY-MM-DD format.');
+  }
+
+  const [year, month, day] = dateKey.split('-').map(Number);
+  const anchor = new Date(Date.UTC(year, month - 1, day, 12));
+  if (formatDateKey(anchor, 'UTC') !== dateKey) {
+    throw new Error('Date is invalid.');
+  }
+
+  const zone = resolveTimeZone(timeZone);
+  const observedKey = formatDateKey(anchor, zone);
+  const requestedDay = Date.parse(`${dateKey}T00:00:00.000Z`);
+  const observedDay = Date.parse(`${observedKey}T00:00:00.000Z`);
+  const dayOffset = (observedDay - requestedDay) / 86_400_000;
+  const instantInRequestedDay = new Date(
+    anchor.getTime() - dayOffset * 86_400_000
+  );
+
+  return getZonedDateRanges(instantInRequestedDay, zone);
+}
+
 /** Compute the current Monday–Sunday calendar week and UTC query boundaries for a given IANA time zone. */
 export function getZonedCurrentWeek(now: Date, timeZone: string) {
   const zone = resolveTimeZone(timeZone);

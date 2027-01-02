@@ -4,7 +4,11 @@ import { auth } from '@/auth';
 import GetUserAction from '@/lib/actions/user.action';
 import prisma from '@/lib/prisma';
 import { handleActionErrorResponse } from '@/lib/response';
-import { getZonedDateRanges, resolveTimeZone } from '@/lib/utils';
+import {
+  getZonedDateRanges,
+  getZonedDateRangesForKey,
+  resolveTimeZone,
+} from '@/lib/utils';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { cache } from 'react';
@@ -39,47 +43,48 @@ type UndoWaterResult = {
   details?: object | null;
 };
 
-export const GetWaterAction = cache(async (): Promise<GetWaterResult> => {
-  try {
-    const currentUser = await GetUserAction();
+export const GetWaterAction = cache(
+  async (selectedDateKey?: string): Promise<GetWaterResult> => {
+    try {
+      const currentUser = await GetUserAction();
 
-    if (!currentUser.success || !currentUser.data?.user.id) {
-      return {
-        success: false,
-        message: currentUser.message ?? 'User is not authenticated',
-        details: currentUser.details ?? null,
-      };
-    }
+      if (!currentUser.success || !currentUser.data?.user.id) {
+        return {
+          success: false,
+          message: currentUser.message ?? 'User is not authenticated',
+          details: currentUser.details ?? null,
+        };
+      }
 
-    const timeZone = resolveTimeZone((await cookies()).get('tz')?.value);
-    const { startOfToday, startOfTomorrow } = getZonedDateRanges(
-      new Date(),
-      timeZone
-    );
+      const timeZone = resolveTimeZone((await cookies()).get('tz')?.value);
+      const dateRanges = selectedDateKey
+        ? getZonedDateRangesForKey(selectedDateKey, timeZone)
+        : getZonedDateRanges(new Date(), timeZone);
 
-    const summary = await prisma.waterLog.aggregate({
-      where: {
-        userId: currentUser.data.user.id,
-        createdAt: {
-          gte: startOfToday,
-          lt: startOfTomorrow,
+      const summary = await prisma.waterLog.aggregate({
+        where: {
+          userId: currentUser.data.user.id,
+          createdAt: {
+            gte: dateRanges.startOfToday,
+            lt: dateRanges.startOfTomorrow,
+          },
         },
-      },
-      _sum: { amountMl: true },
-      _count: { _all: true },
-    });
+        _sum: { amountMl: true },
+        _count: { _all: true },
+      });
 
-    return {
-      success: true,
-      data: {
-        totalMl: summary._sum.amountMl ?? 0,
-        entryCount: summary._count._all,
-      },
-    };
-  } catch (error) {
-    return handleActionErrorResponse(error);
+      return {
+        success: true,
+        data: {
+          totalMl: summary._sum.amountMl ?? 0,
+          entryCount: summary._count._all,
+        },
+      };
+    } catch (error) {
+      return handleActionErrorResponse(error);
+    }
   }
-});
+);
 
 export async function AddWaterLogAction(
   amountMl: number
