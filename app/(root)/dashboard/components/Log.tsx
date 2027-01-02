@@ -1,6 +1,7 @@
 ﻿import Image from 'next/image';
 
 interface LogProps {
+  showMealType?: boolean;
   log: {
     id: string;
     name: string;
@@ -12,7 +13,7 @@ interface LogProps {
   };
 }
 
-const Log = ({ log }: LogProps) => (
+const Log = ({ log, showMealType = true }: LogProps) => (
   <div className="flex items-center justify-between gap-4 py-5 first:pt-1 last:pb-1">
     <div className="flex min-w-0 items-center gap-4">
       <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100">
@@ -39,8 +40,12 @@ const Log = ({ log }: LogProps) => (
           {log.name}
         </h3>
         <p className="mt-1 text-sm text-gray-500">
-          <span className="capitalize">{log.mealType}</span>
-          <span className="mx-1">·</span>
+          {showMealType && (
+            <>
+              <span className="capitalize">{log.mealType}</span>
+              <span className="mx-1">·</span>
+            </>
+          )}
           {log.formattedDateTime}
         </p>
       </div>
